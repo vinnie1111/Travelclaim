@@ -18,8 +18,9 @@ export async function getContext() {
   const supabase = await supabaseServer();
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) redirect("/login");
-  let { data: profile, error: pErr } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
-  if (pErr) redirect("/problem?code=no-tables");
+  const first = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
+  let profile = first.data;
+  if (first.error) redirect("/problem?code=no-tables");
   if (!profile) {
     // Login was added before the database setup ran: create the missing profile.
     await supabase.rpc("ensure_profile");
