@@ -18,10 +18,16 @@ export async function getContext() {
   const supabase = await supabaseServer();
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).single<Profile>();
-  if (!profile) throw new Error("No profile for this login. Check the database setup step.");
-  const { data: company } = await supabase.from("companies").select("*").eq("id", profile.company_id).single<Company>();
-  if (!company) throw new Error("No company found for this login.");
+  let { data: profile, error: pErr } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
+  if (pErr) redirect("/problem?code=no-tables");
+  if (!profile) {
+    // Login was added before the database setup ran: create the missing profile.
+    await supabase.rpc("ensure_profile");
+    ({ data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>());
+    if (!profile) redirect("/problem?code=no-profile");
+  }
+  const { data: company } = await supabase.from("companies").select("*").eq("id", profile.company_id).maybeSingle<Company>();
+  if (!company) redirect("/problem?code=no-company");
   company.rules = { ...DEFAULT_RULES, ...company.rules };
   return { supabase, user: u.user, profile, company };
 }
@@ -39,7 +45,7 @@ export async function apiContext() {
   const supabase = await supabaseServer();
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).single<Profile>();
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
   const { data: company } = profile
     ? await supabase.from("companies").select("*").eq("id", profile.company_id).single<Company>()
     : { data: null };

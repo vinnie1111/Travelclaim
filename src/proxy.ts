@@ -3,8 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Runs before every page: keeps the login fresh and sends signed-out visitors to /login.
 export async function proxy(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !/^https?:\/\/[^/]+\/?$/.test(url)) {
+    const missing = [!url && "NEXT_PUBLIC_SUPABASE_URL", !key && "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"].filter(Boolean);
+    const msg = missing.length
+      ? `TravelClaim setup: Vercel is missing ${missing.join(" and ")}. Add it in Vercel > Settings > Environment Variables, then Redeploy.`
+      : "TravelClaim setup: NEXT_PUBLIC_SUPABASE_URL should be just the project address, like https://abcd.supabase.co (nothing after .co). Fix it in Vercel > Settings > Environment Variables, then Redeploy.";
+    return new NextResponse(msg, { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
+  }
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+  const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {
@@ -18,7 +26,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
-  if (!signedIn && path !== "/login" && !path.startsWith("/api/")) {
+  if (!signedIn && path !== "/login" && path !== "/problem" && !path.startsWith("/api/")) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (signedIn && path === "/login") return NextResponse.redirect(new URL("/", request.url));

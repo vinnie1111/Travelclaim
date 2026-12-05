@@ -75,6 +75,20 @@ begin
   return new;
 end
 $$;
+-- Safety net: creates the profile for a login that was added before this file was run.
+create or replace function public.ensure_profile() returns void
+language plpgsql security definer set search_path = public as
+$$
+declare c uuid;
+begin
+  if auth.uid() is null or exists (select 1 from public.profiles where id = auth.uid()) then return; end if;
+  select id into c from public.companies order by created_at limit 1;
+  if c is null then return; end if;
+  insert into public.profiles (id, company_id, role)
+  values (auth.uid(), c, case when exists (select 1 from public.profiles where company_id = c) then 'contractor' else 'admin' end);
+end
+$$;
+
 create trigger on_auth_user_created after insert on auth.users
 for each row execute function public.handle_new_user();
 
