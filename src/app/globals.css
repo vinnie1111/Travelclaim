@@ -4,24 +4,32 @@
 @theme {
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-display: var(--font-archivo), system-ui, sans-serif;
-  --color-accent: #1f48d6;
+  --color-accent: #2d6cdf;
   --color-accent-soft: #eef2fd;
   --color-ink: #0f1524;
   --color-ink-soft: #4b5874;
   --color-line: #dfe4ee;
-  --color-canvas: #f4f6f9;
+  --color-canvas: #f2f4f7;
 }
 
 body { @apply bg-canvas text-ink antialiased; }
-h1, h2 { font-family: var(--font-display); letter-spacing: -0.025em; }
+h1, h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.04em; }
+
+/* Soft blue/grey vertical streaks at the top of every screen (same backdrop as the landing page). */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 80% at 85% 0%, rgba(45,108,223,.28), transparent 70%),
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.55) 6px 8px, rgba(160,176,204,.16) 8px 13px),
+    linear-gradient(180deg, #e3e9f2, #f2f4f7);
+  mask-image: linear-gradient(180deg, #000 40%, transparent); }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-white shadow-[0_24px_48px_-36px_rgba(15,21,36,0.35)]; }
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-line bg-white px-4 text-[15px] font-semibold text-ink transition hover:bg-canvas disabled:opacity-50; }
-  .btn-primary { @apply border-accent bg-accent text-white shadow-[0_6px_18px_-8px_rgba(31,72,214,0.7)] hover:bg-[#1a3db8]; }
+  .card { @apply rounded-[28px] border border-white bg-white/85 shadow-[0_1px_0_#fff_inset,0_30px_60px_-40px_rgba(15,21,36,0.35)] backdrop-blur-md; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-semibold text-ink transition hover:bg-canvas disabled:opacity-50; }
+  .btn-primary { @apply border-accent bg-accent text-white shadow-[0_6px_18px_-8px_rgba(45,108,223,0.7)] hover:bg-[#245bc0]; }
   .btn-danger { @apply border-red-200 text-red-700 hover:bg-red-50; }
   .label { @apply mb-1 block text-sm font-medium text-ink-soft; }
-  .input { @apply w-full rounded-[10px] border border-line bg-white px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20; }
+  .input { @apply w-full rounded-2xl border border-line bg-white px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20; }
   .muted { @apply text-sm text-ink-soft; }
   .error { @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700; }
   .note { @apply rounded-lg bg-accent-soft px-3 py-2 text-sm text-ink; }

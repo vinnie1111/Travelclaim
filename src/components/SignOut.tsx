@@ -6,7 +6,7 @@ export default function SignOut() {
   const router = useRouter();
   return (
     <button
-      className="hover:text-accent"
+      className="rounded-full px-3 py-2 hover:bg-white"
       onClick={async () => { await supabaseBrowser().auth.signOut(); router.replace("/login"); router.refresh(); }}
     >
       Sign out
