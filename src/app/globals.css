@@ -1,26 +1,21 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eff4ff;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+body { @apply bg-slate-50 text-slate-900 antialiased; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .card { @apply rounded-xl border border-slate-200 bg-white; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-[15px] font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50; }
+  .btn-primary { @apply border-accent bg-accent text-white hover:bg-blue-800; }
+  .btn-danger { @apply border-red-200 text-red-700 hover:bg-red-50; }
+  .label { @apply mb-1 block text-sm font-medium text-slate-600; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent/20; }
+  .muted { @apply text-sm text-slate-500; }
+  .error { @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700; }
+  .note { @apply rounded-lg bg-accent-soft px-3 py-2 text-sm text-slate-700; }
 }

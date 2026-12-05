@@ -1,0 +1,138 @@
+-- TravelClaim database. Paste this whole file into Supabase > SQL Editor > New query > Run.
+-- Safe to run once on a new project. Every table belongs to a company (multi-company from day one).
+
+-- ---------------------------------------------------------------- tables
+create table public.companies (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  name text not null,
+  rules jsonb not null,             -- see DEFAULT_RULES in src/lib/engine.ts
+  created_at timestamptz not null default now()
+);
+
+create table public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  company_id uuid not null references public.companies,
+  role text not null default 'contractor' check (role in ('contractor', 'admin')),
+  full_name text not null default '',
+  form_name text not null default '',          -- name written on the form, e.g. Vinnie
+  contractor_company text not null default '', -- e.g. KANDV87
+  sales_manager text not null default '',      -- e.g. M. Turner
+  yard_address text not null default '',
+  yard_suburb text not null default '',        -- e.g. Newcomb (used to match routes)
+  signature_path text,                         -- in the "signatures" bucket
+  updated_at timestamptz not null default now()
+);
+
+create table public.routes (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies on delete cascade,
+  from_place text not null,
+  to_place text not null,
+  km int not null check (km > 0),
+  peak_mins int not null check (peak_mins > 0),  -- peak-traffic minutes BEFORE the time factor
+  two_way boolean not null default false,
+  source text not null default 'saved' check (source in ('reference', 'saved', 'estimated')),
+  created_by uuid references auth.users,
+  created_at timestamptz not null default now()
+);
+create unique index routes_pair on public.routes (company_id, lower(from_place), lower(to_place));
+
+create table public.claims (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies,
+  user_id uuid not null references auth.users on delete cascade,
+  work_date date not null,
+  run_sheet_no text not null default '',
+  jobs jsonb not null,            -- what was read from the run sheet
+  result jsonb not null,          -- legs, totals and ticks from the engine
+  rules jsonb not null,           -- the rules used, frozen at the time of the claim
+  amount_cents int not null,
+  screenshot_path text,           -- in the "run-sheets" bucket
+  pdf_path text,                  -- in the "claims" bucket
+  created_at timestamptz not null default now()
+);
+create index claims_user_date on public.claims (user_id, work_date desc);
+
+-- ---------------------------------------------------------------- helpers
+create or replace function public.my_company() returns uuid
+language sql stable security definer set search_path = public as
+$$ select company_id from public.profiles where id = auth.uid() $$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as
+$$ select coalesce((select role = 'admin' from public.profiles where id = auth.uid()), false) $$;
+
+-- New login -> profile in the first company (Star). First person in a company becomes its admin.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as
+$$
+declare c uuid;
+begin
+  select id into c from public.companies order by created_at limit 1;
+  insert into public.profiles (id, company_id, role)
+  values (new.id, c, case when exists (select 1 from public.profiles where company_id = c) then 'contractor' else 'admin' end);
+  return new;
+end
+$$;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------- row level security
+alter table public.companies enable row level security;
+alter table public.profiles enable row level security;
+alter table public.routes enable row level security;
+alter table public.claims enable row level security;
+
+create policy "see my company" on public.companies for select using (id = public.my_company());
+create policy "admins edit company rules" on public.companies for update
+  using (id = public.my_company() and public.is_admin()) with check (id = public.my_company());
+
+create policy "see my profile" on public.profiles for select using (id = auth.uid());
+create policy "edit my profile" on public.profiles for update using (id = auth.uid())
+  with check (id = auth.uid() and company_id = public.my_company() and role = (case when public.is_admin() then 'admin' else 'contractor' end));
+
+create policy "see company routes" on public.routes for select using (company_id = public.my_company());
+create policy "add estimated routes" on public.routes for insert
+  with check (company_id = public.my_company() and (source = 'estimated' or public.is_admin()));
+create policy "admins edit routes" on public.routes for update using (company_id = public.my_company() and public.is_admin());
+create policy "admins delete routes" on public.routes for delete using (company_id = public.my_company() and public.is_admin());
+
+create policy "see my claims" on public.claims for select
+  using (user_id = auth.uid() or (company_id = public.my_company() and public.is_admin()));
+create policy "add my claims" on public.claims for insert
+  with check (user_id = auth.uid() and company_id = public.my_company());
+create policy "delete my claims" on public.claims for delete using (user_id = auth.uid());
+
+-- ---------------------------------------------------------------- file storage (all private)
+insert into storage.buckets (id, name, public) values
+  ('run-sheets', 'run-sheets', false), ('signatures', 'signatures', false), ('claims', 'claims', false);
+
+-- Files live under a folder named after the user's id: <user id>/file.png
+create policy "own files read" on storage.objects for select
+  using (bucket_id in ('run-sheets', 'signatures', 'claims') and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files add" on storage.objects for insert
+  with check (bucket_id in ('run-sheets', 'signatures', 'claims') and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files replace" on storage.objects for update
+  using (bucket_id in ('run-sheets', 'signatures', 'claims') and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files delete" on storage.objects for delete
+  using (bucket_id in ('run-sheets', 'signatures', 'claims') and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------- company #1: Star Scaffolds
+insert into public.companies (slug, name, rules) values ('star', 'Star Scaffolds',
+  '{"freeMinsPerLeg":30,"centsPerMin":100,"timeFactorPct":95,"skipRectifications":true,"maxLegsPerForm":5}');
+
+-- Star's starting routes (peak minutes before the 95%), same list as src/lib/star-routes.ts
+insert into public.routes (company_id, from_place, to_place, km, peak_mins, two_way, source)
+select c.id, r.f, r.t, r.km, r.m, r.two, 'reference'
+from public.companies c, (values
+  ('Newcomb','Tarneit',63,70,true), ('Newcomb','Werribee',55,62,true),
+  ('Tarneit','Deanside',21,36,false), ('Deanside','Werribee',33,48,false),
+  ('Werribee','Tarneit',13,27,false), ('Deanside','Weir Views',18,28,false),
+  ('Weir Views','Newcomb',67,78,false), ('Deanside','Newcomb',83,85,false),
+  ('Newcomb','Balwyn North',91,115,false), ('Balwyn North','Ringwood',16,28,false),
+  ('Ringwood','Newcomb',107,130,false), ('Newcomb','Truganina',60,67,false),
+  ('Truganina','Newcomb',63,70,false), ('Werribee','Manor Lakes',9,18,false),
+  ('Manor Lakes','Fraser Rise',40,52,false), ('Fraser Rise','Newcomb',85,95,false)
+) as r(f, t, km, m, two)
+where c.slug = 'star';

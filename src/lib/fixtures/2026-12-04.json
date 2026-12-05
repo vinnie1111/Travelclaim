@@ -1,0 +1,6 @@
+{"date":"2026-12-04","expectedCents":10800,"jobs":[
+{"jobNo":"GRVK0114300002","builder":"Carlisle Homes","address":"Lot 10137, 2 Craigavon Dr, Werribee","suburb":"Werribee","product":"IGRS","direction":"dismantle","rectification":false},
+{"jobNo":"PFVK0099100008","builder":"Orbit Homes","address":"Lot 854, 20 Sapium View, Manor Lakes","suburb":"Manor Lakes","product":"HOP","direction":"dismantle","rectification":false},
+{"jobNo":"PFVK0122800005","builder":"Carlisle Homes","address":"Lot 727, 9 Peatland Rd, Fraser Rise","suburb":"Fraser Rise","product":"HOP","direction":"install","rectification":false},
+{"jobNo":"GRVK0122800002","builder":"Carlisle Homes","address":"Lot 727, 9 Peatland Rd, Fraser Rise","suburb":"Fraser Rise","product":"IGRS","direction":"install","rectification":false},
+{"jobNo":"GRVK0122800001","builder":"Carlisle Homes","address":"Lot 727, 9 Peatland Rd, Fraser Rise","suburb":"Fraser Rise","product":"FEPS","direction":"dismantle","rectification":false}]}

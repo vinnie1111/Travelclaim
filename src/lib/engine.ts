@@ -1,0 +1,139 @@
+// The claim engine: turns a day's jobs into legs, minutes and dollars.
+// All claim maths lives here (see CLAUDE.md rule 2).
+
+export type Direction = "install" | "dismantle";
+
+export interface Job {
+  jobNo: string;          // as shown on the run sheet, e.g. PFVK0114300006
+  builder: string;        // e.g. Carlisle Homes
+  address: string;        // short site address, e.g. Lot 10137, 2 Craigavon Dr, Werribee
+  suburb: string;         // e.g. Werribee
+  product: string;        // e.g. HOP, FEPS, IGRS
+  direction: Direction;   // up arrow = install, down arrow = dismantle
+  rectification: boolean; // "job rectification" or "photo rectification"
+}
+
+export interface Rules {
+  freeMinsPerLeg: number;     // unpaid minutes on every leg (Star: 30)
+  centsPerMin: number;        // pay for each minute over the free minutes (Star: 100)
+  timeFactorPct: number;      // leg time = peak estimate x this % (Star: 95)
+  skipRectifications: boolean;
+  maxLegsPerForm: number;     // lines available on the paper form (Star: 5)
+}
+
+export const DEFAULT_RULES: Rules = {
+  freeMinsPerLeg: 30,
+  centsPerMin: 100,
+  timeFactorPct: 95,
+  skipRectifications: true,
+  maxLegsPerForm: 5,
+};
+
+export interface Route {
+  from: string;      // suburb (or yard suburb)
+  to: string;
+  km: number;
+  peakMins: number;  // peak-traffic minutes, before the time factor
+  twoWay: boolean;
+}
+
+export interface Yard { suburb: string; address: string }
+
+export interface Stop { key: string; suburb: string; address: string; jobNo: string; jobs: Job[] }
+
+export interface Leg {
+  from: string; to: string; label: string;
+  km: number | null; peakMins: number | null;
+  mins: number | null;  // after the time factor
+  plus: number | null;  // paid minutes on this leg
+}
+
+export interface ClaimResult {
+  stops: Stop[];
+  skipped: Job[];            // rectifications left off
+  legs: Leg[];
+  missing: Leg[];            // legs with no saved route yet
+  paidLegs: number;
+  totalMins: number;         // sum of minutes on legs over the free minutes
+  freeMins: number;
+  paidMins: number;
+  amountCents: number;
+  ticks: string[];           // install, dismantle, platform, guard_rail, void, ground_up
+  builders: string[];
+  tooManyLegs: boolean;
+}
+
+export const norm = (s: string) => (s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Job number for the form: drop the 2-letter product prefix (PF, GR...). PFVK0114300006 -> VK0114300006 */
+export const formJobNo = (n: string) =>
+  (n || "").trim().replace(/^#/, "").replace(/^[A-Z]{2}(?=[A-Z]{2}\d)/i, "").toUpperCase();
+
+/** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
+export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
+
+export function findRoute(routes: Route[], from: string, to: string): Route | null {
+  const a = norm(from), b = norm(to);
+  return (
+    routes.find(r => norm(r.from) === a && norm(r.to) === b) ||
+    routes.find(r => r.twoWay && norm(r.from) === b && norm(r.to) === a) ||
+    null
+  );
+}
+
+export function productTicks(p: string): string[] {
+  const s = (p || "").toUpperCase(), t: string[] = [];
+  if (/HOP|PLATFORM/.test(s)) t.push("platform");
+  if (/FEPS|IGRS|GUARD|RAIL/.test(s)) t.push("guard_rail");
+  if (/VOID/.test(s)) t.push("void");
+  if (/GROUND/.test(s)) t.push("ground_up");
+  return t;
+}
+
+export function buildStops(jobs: Job[], rules: Rules) {
+  const stops: Stop[] = [], skipped: Job[] = [];
+  for (const j of jobs) {
+    if (rules.skipRectifications && j.rectification) { skipped.push(j); continue; }
+    const key = norm(j.address || j.suburb);
+    if (!key) continue;
+    const s = stops.find(x => x.key === key);
+    if (s) s.jobs.push(j);
+    else stops.push({ key, suburb: j.suburb || j.address, address: j.address || j.suburb, jobNo: formJobNo(j.jobNo), jobs: [j] });
+  }
+  return { stops, skipped };
+}
+
+export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Rules = DEFAULT_RULES): ClaimResult {
+  const { stops, skipped } = buildStops(jobs, rules);
+  const legs: Leg[] = [];
+  if (stops.length) {
+    const points = [{ suburb: yard.suburb, yard: true }, ...stops.map(s => ({ suburb: s.suburb, yard: false })), { suburb: yard.suburb, yard: true }];
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      const label = (a.yard ? `Yard (${a.suburb})` : a.suburb) + " > " + (b.yard ? `Yard (${b.suburb})` : b.suburb);
+      const r = findRoute(routes, a.suburb, b.suburb);
+      const mins = r ? factorMins(r.peakMins, rules.timeFactorPct) : null;
+      legs.push({
+        from: a.suburb, to: b.suburb, label,
+        km: r ? r.km : null, peakMins: r ? r.peakMins : null,
+        mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
+      });
+    }
+  }
+  const paid = legs.filter(l => (l.plus ?? 0) > 0);
+  const totalMins = paid.reduce((s, l) => s + (l.mins ?? 0), 0);
+  const freeMins = rules.freeMinsPerLeg * paid.length;
+  const paidMins = totalMins - freeMins;
+  const ticks = new Set<string>();
+  for (const s of stops) for (const j of s.jobs) { ticks.add(j.direction); productTicks(j.product).forEach(t => ticks.add(t)); }
+  const builders = [...new Set(stops.flatMap(s => s.jobs.map(j => j.builder.trim())).filter(Boolean))];
+  return {
+    stops, skipped, legs, missing: legs.filter(l => l.mins == null),
+    paidLegs: paid.length, totalMins, freeMins, paidMins,
+    amountCents: paidMins * rules.centsPerMin,
+    ticks: [...ticks], builders,
+    tooManyLegs: legs.length > rules.maxLegsPerForm,
+  };
+}
+
+export const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
