@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/welcome", destination: "/welcome/index.html" },
       { source: "/demo", destination: "/demo/index.html" },
+      { source: "/how-to", destination: "/how-to/index.html" },
     ];
   },
   serverExternalPackages: ["pdf-lib", "@pdf-lib/fontkit"],

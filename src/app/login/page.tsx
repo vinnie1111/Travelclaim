@@ -38,6 +38,7 @@ export default function Login() {
         {error && <p className="error">{error}</p>}
         <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
+      <p className="muted mt-5 text-center">New here? <a href="/how-to" className="font-semibold text-accent">Watch the 1 min how-to video</a></p>
     </main>
   );
 }
