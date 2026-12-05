@@ -92,6 +92,16 @@ $$;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute function public.handle_new_user();
 
+-- ---------------------------------------------------------------- API access
+-- Newer Supabase projects don't expose new tables automatically. Signed-in users only;
+-- row level security below still limits each person to their own data.
+grant usage on schema public to authenticated;
+grant select, update on public.companies to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.routes to authenticated;
+grant select, insert, delete on public.claims to authenticated;
+grant execute on function public.my_company(), public.is_admin(), public.ensure_profile() to authenticated;
+
 -- ---------------------------------------------------------------- row level security
 alter table public.companies enable row level security;
 alter table public.profiles enable row level security;
