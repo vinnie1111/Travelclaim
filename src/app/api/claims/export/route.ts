@@ -20,7 +20,14 @@ export async function GET(req: Request) {
   const d = (iso: string) => iso.split("-").reverse().join("-");
   const first = claims[0].work_date, last = claims[claims.length - 1].work_date;
   const name = first === last ? `Travel_Claim_${d(first)}.pdf` : `Travel_Claims_${d(first)}_to_${d(last)}.pdf`;
-  return new Response(Buffer.from(await out.save()), {
-    headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${name}"`, "cache-control": "private, no-store" },
-  });
+  const bytes = await out.save({ useObjectStreams: true });
+  // Merged PDFs are often over Vercel's 4.5 MB response limit, so store it and hand back a short-lived direct link.
+  const path = `${ctx.user.id}/exports/${Date.now()}-${name}`;
+  const up = await ctx.supabase.storage.from("claims").upload(path, bytes, { contentType: "application/pdf" });
+  if (up.error) return fail("Couldn't make the combined PDF: " + up.error.message, 500);
+  const { data } = await ctx.supabase.storage.from("claims").createSignedUrl(path, 600);
+  if (!data?.signedUrl) return fail("Couldn't make the combined PDF.", 500);
+  if (new URL(req.url).searchParams.get("link")) return Response.json({ url: data.signedUrl });
+  return Response.redirect(data.signedUrl, 303);
 }
+
