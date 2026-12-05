@@ -36,14 +36,14 @@ export default async function Settings() {
           <p className="muted">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. Estimated routes were worked out when a new leg first came up.</p>
         </div>
         <div className="card overflow-x-auto">
-          <table className="w-full text-[15px]">
+          <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
               <tr><th className="p-3">Route</th><th className="p-3 text-right">km</th><th className="p-3 text-right">Peak</th><th className="p-3 text-right">Claimed</th><th className="p-3"></th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {routes.map(({ id, source, route: x }) => (
                 <tr key={id}>
-                  <td className="p-3">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-slate-400">{SOURCE[source] ?? source}</div></td>
+                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-slate-400">{SOURCE[source] ?? source}</div></td>
                   <td className="p-3 text-right tabular-nums">{x.km}</td>
                   <td className="p-3 text-right tabular-nums">{x.peakMins}</td>
                   <td className="p-3 text-right tabular-nums">{factorMins(x.peakMins, r.timeFactorPct)}</td>

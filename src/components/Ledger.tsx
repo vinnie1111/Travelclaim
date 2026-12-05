@@ -34,8 +34,8 @@ export default function Ledger({ claim }: { claim: ClaimResult }) {
             {claim.legs.map((l, i) => (
               <tr key={i} className={l.mins == null ? "text-amber-700" : ""}>
                 <td className="py-1 pr-2">{l.label}</td>
-                <td className="py-1 text-right tabular-nums text-slate-500">{l.km == null ? "" : `${l.km} km`}</td>
-                <td className="w-20 py-1 text-right tabular-nums">{l.mins == null ? "needs time" : `${l.mins} min`}</td>
+                <td className="whitespace-nowrap py-1 pl-2 text-right tabular-nums text-slate-500">{l.km == null ? "" : `${l.km} km`}</td>
+                <td className="w-20 whitespace-nowrap py-1 text-right tabular-nums">{l.mins == null ? "needs time" : `${l.mins} min`}</td>
                 <td className={`w-12 py-1 text-right tabular-nums font-semibold ${l.plus ? "text-accent" : "text-slate-300"}`}>
                   {l.plus == null ? "" : `+${l.plus}`}
                 </td>
