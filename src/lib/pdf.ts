@@ -109,4 +109,4 @@ function drawTicks(page: PDFPage, ticks: string[], H: number) {
   }
 }
 
-export const claimFileName = (iso: string) => `Travel_Claim_${iso.split("-").reverse().join("-")}.pdf`;
+export { claimFileName } from "./names";
