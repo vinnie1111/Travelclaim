@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/claims": ["./assets/**"] },
   // The landing page is plain HTML built with scroll-craft (public/welcome).
   async rewrites() {
-    return [{ source: "/welcome", destination: "/welcome/index.html" }];
+    return [
+      { source: "/welcome", destination: "/welcome/index.html" },
+      { source: "/demo", destination: "/demo/index.html" },
+    ];
   },
   serverExternalPackages: ["pdf-lib", "@pdf-lib/fontkit"],
 };

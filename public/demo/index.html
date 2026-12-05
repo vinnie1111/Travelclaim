@@ -1,0 +1,273 @@
+<!doctype html>
+<!-- TravelClaim: demo of the scaffold company's side (approver + accounts). Sample data only, nothing is saved. -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TravelClaim · company view (demo)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f4f7">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232d6cdf'/><path d='M9 21l5-10 4 6 5-8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --accent:#2d6cdf; --accent-soft:#eef2fd; --ink:#0f1524; --ink-soft:#4b5874; --line:#dfe4ee; --canvas:#f2f4f7;
+          --amber:#b45309; --amber-soft:#fef3c7; --red:#b42318; --red-soft:#fee4e2; --green:#067647; --green-soft:#dcfae6;
+          --display:"Archivo",system-ui,sans-serif; --text:"Geist",system-ui,sans-serif; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; font:400 15px/1.45 var(--text); color:var(--ink); background:var(--canvas); min-height:100vh; }
+  body::before { content:""; position:fixed; inset:0 0 auto 0; height:420px; z-index:-1; pointer-events:none;
+    background: radial-gradient(60% 60% at 85% 10%, rgba(45,108,223,.30), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0) 0 6px, rgba(255,255,255,.55) 6px 8px, rgba(160,176,204,.16) 8px 13px),
+      linear-gradient(180deg,#e3e8f1,var(--canvas));
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  h1,h2 { font-family:var(--display); font-weight:800; letter-spacing:-0.04em; margin:0; }
+  h1 { font-size:clamp(1.9rem, 6vw, 2.6rem); line-height:1.02; }
+  h2 { font-size:1.25rem; letter-spacing:-0.03em; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .wrap { max-width: 860px; margin:0 auto; padding: 96px 16px 64px; }
+
+  .bar { position:fixed; top:12px; left:50%; translate:-50% 0; z-index:20; display:flex; align-items:center; gap:4px; padding:6px;
+         border-radius:999px; background:rgba(255,255,255,.75); backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2);
+         border:1px solid rgba(255,255,255,.9); box-shadow:0 14px 34px -18px rgba(15,21,36,.4); width:max-content; max-width:calc(100vw - 20px); }
+  .logo { display:grid; place-items:center; width:40px; height:40px; border-radius:999px; background:#fff; box-shadow:0 4px 12px -6px rgba(15,21,36,.3); flex:none; }
+  .tab { border:0; background:none; padding:10px 14px; border-radius:999px; font-weight:500; white-space:nowrap; }
+  .tab[aria-selected="true"] { background:var(--ink); color:#fff; }
+  .tag { font:600 .72rem/1 var(--text); letter-spacing:.06em; text-transform:uppercase; padding:7px 10px; border-radius:999px; background:var(--accent-soft); color:var(--accent); margin-right:4px; }
+
+  .note { display:flex; gap:10px; align-items:flex-start; padding:12px 16px; border-radius:20px; background:rgba(255,255,255,.7); border:1px dashed #b9c5dc; color:var(--ink-soft); font-size:.9rem; margin:18px 0 22px; }
+  .sub { color:var(--ink-soft); margin:.5rem 0 0; }
+
+  .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin: 0 0 26px; }
+  @media (min-width:640px){ .stats{ grid-template-columns:repeat(4,1fr);} }
+  .stat { padding:16px 18px; border-radius:24px; background:rgba(255,255,255,.85); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.9); box-shadow:0 20px 40px -32px rgba(15,21,36,.35); }
+  .stat b { display:block; font:800 1.7rem/1 var(--display); letter-spacing:-0.04em; }
+  .stat b i { font-style:normal; color:var(--accent); font-size:.7em; margin-left:2px; }
+  .stat span { color:var(--ink-soft); font-size:.85rem; }
+
+  .card { background:rgba(255,255,255,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.95);
+          border-radius:28px; box-shadow:0 1px 0 #fff inset, 0 24px 50px -38px rgba(15,21,36,.4); overflow:hidden; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 28px 4px 10px; }
+  .row { border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .line { display:grid; grid-template-columns: 1fr auto; gap:4px 12px; align-items:center; padding:14px 16px; width:100%; text-align:left; background:none; border:0; }
+  .who { font-weight:600; }
+  .meta { color:var(--ink-soft); font-size:.87rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .amt { font:700 1.05rem/1 var(--display); text-align:right; }
+  .flag { grid-column:1 / -1; display:inline-flex; gap:6px; align-items:center; justify-self:start; font-size:.82rem; font-weight:500; padding:5px 10px; border-radius:999px; }
+  .flag.red { background:var(--red-soft); color:var(--red); }
+  .flag.amber { background:var(--amber-soft); color:var(--amber); }
+  .flag.blue { background:var(--accent-soft); color:var(--accent); }
+  .chip { font-size:.75rem; font-weight:600; padding:4px 9px; border-radius:999px; justify-self:end; }
+  .chip.ok { background:var(--green-soft); color:var(--green); }
+  .chip.q { background:var(--amber-soft); color:var(--amber); }
+  .chip.paid { background:#e8ecf3; color:var(--ink-soft); }
+  .legs { display:none; padding: 0 16px 14px; }
+  .row.open .legs { display:block; }
+  .legs table { width:100%; border-collapse:collapse; font-size:.86rem; }
+  .legs td { padding:6px 0; border-top:1px dashed var(--line); }
+  .legs td.n { text-align:right; white-space:nowrap; padding-left:10px; color:var(--ink-soft); }
+  .legs td.p { text-align:right; font-weight:600; color:var(--accent); width:48px; }
+  .legs .why { margin:10px 0 12px; font-size:.88rem; color:var(--ink-soft); }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:0 18px; border-radius:999px; border:1px solid var(--line); background:#fff; font-weight:600; font-size:.92rem; white-space:nowrap; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); box-shadow:0 6px 18px -8px rgba(45,108,223,.7); }
+  .btn.dark { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn:disabled { opacity:.45; cursor:default; box-shadow:none; }
+  .foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-top:1px solid var(--line); background:rgba(248,250,253,.9); }
+  .muted { color:var(--ink-soft); font-size:.86rem; }
+  .log { margin-top:26px; font-size:.84rem; color:var(--ink-soft); }
+  .log li { margin:4px 0; }
+  .sbody { display:grid; grid-template-columns: 1fr auto auto; gap:4px 14px; align-items:center; padding:14px 16px; }
+  .hidden { display:none; }
+  .toast { position:fixed; left:50%; bottom:22px; translate:-50% 0; background:var(--ink); color:#fff; padding:12px 18px; border-radius:999px; font-size:.9rem; opacity:0; transition:opacity .25s; pointer-events:none; max-width:calc(100vw - 30px); }
+  .toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<nav class="bar" role="tablist">
+  <span class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 32 32"><path d="M7 22l6-12 5 7 7-10" stroke="#2d6cdf" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <button class="tab" role="tab" aria-selected="true" data-view="approve">Approve</button>
+  <button class="tab" role="tab" aria-selected="false" data-view="accounts">Accounts</button>
+  <span class="tag">Demo</span>
+</nav>
+
+<main class="wrap">
+  <section id="approve">
+    <h1>This week's travel claims</h1>
+    <p class="sub">Mon 30 Nov to Sun 6 Dec 2026 · for the approver at Tulla</p>
+    <div class="note"><span>🧪</span><span>Demo with sample subbies. This is what the scaffold company would see. Claims are made automatically from completed run sheets, so nobody fills in a form. Nothing here is saved.</span></div>
+    <div class="stats">
+      <div class="stat"><b id="s-count"></b><span>claims this week</span></div>
+      <div class="stat"><b id="s-total"></b><span>total requested</span></div>
+      <div class="stat"><b id="s-flag"></b><span>need a look</span></div>
+      <div class="stat"><b id="s-subs"></b><span>subbies</span></div>
+    </div>
+
+    <div class="head"><h2>Needs a look</h2><span class="muted">Tap a claim to see its legs</span></div>
+    <div class="card" id="flagged"></div>
+
+    <div class="head"><h2>Clean claims</h2><span class="muted" id="clean-note"></span></div>
+    <div class="card"><div id="clean"></div>
+      <div class="foot"><span class="muted" id="clean-sum"></span><button class="btn primary" id="approve-all">Approve all</button></div>
+    </div>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <section id="accounts" class="hidden">
+    <h1>Accounts</h1>
+    <p class="sub">Approved travel, ready to pay as supplier bills</p>
+    <div class="note"><span>🧪</span><span>Demo. Exports are sample files in the layout Xero and MYOB import. The account code comes from your accountant.</span></div>
+    <div class="stats">
+      <div class="stat"><b id="a-appr"></b><span>approved, to pay</span></div>
+      <div class="stat"><b id="a-wait"></b><span>waiting for approval</span></div>
+      <div class="stat"><b id="a-q"></b><span>queried</span></div>
+      <div class="stat"><b id="a-paid"></b><span>paid</span></div>
+    </div>
+    <div class="head"><h2>By subbie</h2><span class="muted">ex GST</span></div>
+    <div class="card"><div id="subs"></div>
+      <div class="foot" style="flex-wrap:wrap"><span class="muted" id="exp-note"></span>
+        <div class="acts"><button class="btn primary" id="x-xero">Export for Xero</button><button class="btn" id="x-myob">Export for MYOB</button><button class="btn dark" id="x-paid">Mark as paid</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+// Sample week. KANDV87's four claims are the real figures; the other subbies are made up.
+// legs: [from, to, km, mins (already x95%), plus]
+const C = [
+  { s:"KANDV87", d:"2026-11-30", legs:[["Yard","Werribee",55,59,29],["Werribee","Tarneit",13,26,0],["Tarneit","Deanside",21,34,4],["Deanside","Weir Views",18,27,0],["Weir Views","Yard",67,74,44]] },
+  { s:"KANDV87", d:"2026-12-02", legs:[["Yard","Balwyn North",91,109,79],["Balwyn North","Ringwood",16,27,0],["Ringwood","Yard",107,124,94]] },
+  { s:"KANDV87", d:"2026-12-03", legs:[["Yard","Truganina",60,64,34],["Truganina","Yard",63,67,37]] },
+  { s:"KANDV87", d:"2026-12-04", legs:[["Yard","Werribee",55,59,29],["Werribee","Manor Lakes",9,17,0],["Manor Lakes","Fraser Rise",40,49,19],["Fraser Rise","Yard",85,90,60]] },
+  { s:"DK Access", d:"2026-11-30", legs:[["Yard","Wyndham Vale",24,33,3],["Wyndham Vale","Yard",24,32,2]] },
+  { s:"DK Access", d:"2026-12-01", legs:[["Yard","Craigieburn",42,55,25],["Craigieburn","Mickleham",9,15,0],["Mickleham","Yard",44,57,27]] },
+  { s:"DK Access", d:"2026-12-03", flag:["amber","Disputed by subbie","Subbie says: \"Leakes Rd was closed, Truganina to Yard took 75 min, not 41.\" Approve as is, or adjust to 75 min (+$34)."],
+    legs:[["Yard","Truganina",19,29,0],["Truganina","Yard",19,41,11]] },
+  { s:"DK Access", d:"2026-12-04", legs:[["Yard","Tarneit",21,31,1],["Tarneit","Yard",21,30,0]] },
+  { s:"Haddad Hire", d:"2026-11-30", legs:[["Yard","Kalkallo",14,22,0],["Kalkallo","Donnybrook",8,13,0],["Donnybrook","Yard",19,31,1]] },
+  { s:"Haddad Hire", d:"2026-12-02", flag:["red","Two claims for the same day","Another claim from Haddad Hire for Wed 2 Dec has the same stops. Probably a run sheet uploaded twice."],
+    legs:[["Yard","Point Cook",48,62,32],["Point Cook","Yard",48,60,30]] },
+  { s:"Haddad Hire", d:"2026-12-02", legs:[["Yard","Point Cook",48,62,32],["Point Cook","Yard",48,60,30]] },
+  { s:"Haddad Hire", d:"2026-12-03", legs:[["Yard","Wollert",12,24,0],["Wollert","Yard",12,22,0]] },
+  { s:"TN Scaffold", d:"2026-12-01", legs:[["Yard","Clyde North",14,24,0],["Clyde North","Officer",15,22,0],["Officer","Yard",22,31,1]] },
+  { s:"TN Scaffold", d:"2026-12-03", legs:[["Yard","Cranbourne West",12,20,0],["Cranbourne West","Yard",12,19,0]] },
+  { s:"TN Scaffold", d:"2026-12-04", flag:["blue","New route, estimated","Officer South to Yard isn't on the saved route list yet. It was estimated at 26 km / 38 min. Approving saves it for next time."],
+    legs:[["Yard","Officer South",26,36,6],["Officer South","Yard",26,38,8]] },
+  { s:"Walsh Platforms", d:"2026-11-30", legs:[["Yard","Berwick",11,19,0],["Berwick","Narre Warren",8,14,0],["Narre Warren","Yard",17,27,0]] },
+  { s:"Walsh Platforms", d:"2026-12-01", flag:["red","Long leg: 165 min","Mernda to Yard is 165 min for 98 km. That is slower than usual peak traffic. Check the route or ask the subbie."],
+    legs:[["Yard","Mernda",98,128,98],["Mernda","Yard",98,165,135]] },
+  { s:"Walsh Platforms", d:"2026-12-02", legs:[["Yard","Beaconsfield",9,15,0],["Beaconsfield","Pakenham",8,13,0],["Pakenham","Yard",4,9,0]] },
+];
+// Walsh Platforms' 30 Nov claim pays $0: show only claims with money in them, like the real list.
+C.forEach((c, i) => { c.id = i; c.cents = c.legs.reduce((a, l) => a + l[4], 0) * 100; c.status = "new"; });
+const claims = C.filter(c => c.cents > 0);
+const $ = id => document.getElementById(id);
+const money = c => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2 });
+const day = d => new Date(d + "T00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+const stops = c => [...new Set(c.legs.slice(0, -1).map(l => l[1]))].join(" · ");
+const log = [];
+const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); };
+const chip = c => c.status === "approved" ? '<span class="chip ok">Approved</span>' : c.status === "queried" ? '<span class="chip q">Queried</span>' : c.status === "paid" ? '<span class="chip paid">Paid</span>' : "";
+
+function row(c, withActs) {
+  const legs = c.legs.map(l => `<tr><td>${l[0]} &gt; ${l[1]}</td><td class="n">${l[2]} km · ${l[3]} min</td><td class="p">${l[4] ? "+" + l[4] : ""}</td></tr>`).join("");
+  const acts = withActs && c.status === "new" ? `<div class="acts"><button class="btn primary" data-act="approve" data-id="${c.id}">Approve</button><button class="btn" data-act="query" data-id="${c.id}">Query subbie</button></div>` : "";
+  return `<div class="row" data-row="${c.id}"><button class="line" data-toggle="${c.id}">
+      <span><span class="who">${c.s}</span> <span class="muted">· ${day(c.d)}</span><div class="meta">${stops(c)}</div></span>
+      <span style="display:grid;gap:6px"><span class="amt">${money(c.cents)}</span>${chip(c)}</span>
+      ${c.flag ? `<span class="flag ${c.flag[0]}">${c.flag[0] === "blue" ? "◆" : "●"} ${c.flag[1]}</span>` : ""}
+    </button><div class="legs">${c.flag ? `<p class="why">${c.flag[2]}</p>` : ""}<table>${legs}</table>${acts ? "<div style='height:12px'></div>" + acts : ""}</div></div>`;
+}
+
+function render() {
+  const flagged = claims.filter(c => c.flag), clean = claims.filter(c => !c.flag);
+  const total = claims.reduce((a, c) => a + c.cents, 0);
+  $("s-count").textContent = claims.length;
+  $("s-total").innerHTML = money(total).replace(/\.\d\d$/, "") + "<i>+</i>";
+  $("s-flag").textContent = flagged.filter(c => c.status === "new").length;
+  $("s-subs").textContent = new Set(claims.map(c => c.s)).size;
+  const open = [...document.querySelectorAll(".row.open")].map(r => r.dataset.row);
+  $("flagged").innerHTML = flagged.map(c => row(c, true)).join("");
+  $("clean").innerHTML = clean.map(c => row(c, false)).join("");
+  open.forEach(id => document.querySelector(`[data-row="${id}"]`)?.classList.add("open"));
+  const waiting = clean.filter(c => c.status === "new");
+  $("clean-note").textContent = "Nothing unusual found";
+  $("clean-sum").textContent = waiting.length ? `${waiting.length} claims · ${money(waiting.reduce((a, c) => a + c.cents, 0))}` : "All clean claims approved";
+  $("approve-all").disabled = !waiting.length;
+  $("approve-all").textContent = waiting.length ? `Approve all ${waiting.length}` : "Done";
+  $("log").innerHTML = log.length ? "<b>Audit log</b>" + log.map(l => `<li>${l}</li>`).join("") : "";
+
+  // accounts
+  const sum = st => claims.filter(c => st.includes(c.status)).reduce((a, c) => a + c.cents, 0);
+  $("a-appr").textContent = money(sum(["approved"])); $("a-wait").textContent = money(sum(["new"]));
+  $("a-q").textContent = money(sum(["queried"])); $("a-paid").textContent = money(sum(["paid"]));
+  const subs = [...new Set(claims.map(c => c.s))];
+  $("subs").innerHTML = subs.map(s => {
+    const mine = claims.filter(c => c.s === s), ap = mine.filter(c => c.status === "approved");
+    const parts = [ap.length && `${ap.length} approved`, mine.filter(c => c.status === "new").length && `${mine.filter(c => c.status === "new").length} waiting`,
+      mine.filter(c => c.status === "queried").length && `${mine.filter(c => c.status === "queried").length} queried`, mine.filter(c => c.status === "paid").length && `${mine.filter(c => c.status === "paid").length} paid`].filter(Boolean).join(" · ");
+    return `<div class="row"><div class="sbody"><span><span class="who">${s}</span><div class="meta">${parts}</div></span><span class="muted">to pay</span><span class="amt">${money(ap.reduce((a, c) => a + c.cents, 0))}</span></div></div>`;
+  }).join("");
+  const ap = claims.filter(c => c.status === "approved");
+  $("exp-note").textContent = ap.length ? `${ap.length} approved claims, ${money(sum(["approved"]))}` : "Approve claims first, then export";
+  ["x-xero", "x-myob", "x-paid"].forEach(id => $(id).disabled = !ap.length);
+}
+
+const stamp = () => new Date().toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-toggle]");
+  if (t) { t.parentElement.classList.toggle("open"); return; }
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    const c = claims.find(x => x.id == a.dataset.id);
+    c.status = a.dataset.act === "approve" ? "approved" : "queried";
+    log.unshift(`${stamp()} · Approver (Tulla) ${c.status} ${c.s} ${day(c.d)} ${money(c.cents)}`);
+    toast(c.status === "approved" ? `Approved ${c.s}, ${day(c.d)}` : `Sent a query to ${c.s}`);
+    render();
+  }
+  const tab = e.target.closest(".tab");
+  if (tab) {
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b === tab));
+    $("approve").classList.toggle("hidden", tab.dataset.view !== "approve");
+    $("accounts").classList.toggle("hidden", tab.dataset.view !== "accounts");
+    window.scrollTo(0, 0);
+  }
+});
+$("approve-all").onclick = () => {
+  const w = claims.filter(c => !c.flag && c.status === "new");
+  w.forEach(c => c.status = "approved");
+  log.unshift(`${stamp()} · Approver (Tulla) bulk-approved ${w.length} clean claims, ${money(w.reduce((a, c) => a + c.cents, 0))}`);
+  toast(`Approved ${w.length} claims`); render();
+};
+function download(name, rows) {
+  const csv = rows.map(r => r.map(v => /[",]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name; a.click();
+}
+const au = d => d.split("-").reverse().join("/");
+$("x-xero").onclick = () => {
+  const ap = claims.filter(c => c.status === "approved");
+  download("TravelClaim_Xero_bills_demo.csv", [["*ContactName", "*InvoiceNumber", "*InvoiceDate", "*DueDate", "Description", "*Quantity", "*UnitAmount", "*AccountCode", "*TaxType"],
+    ...ap.map(c => [c.s, `TC-${c.d.replace(/-/g, "")}-${c.id}`, au(c.d), "13/12/2026", `Travel ${day(c.d)}: ${stops(c)}`, "1", (c.cents / 100).toFixed(2), "", "GST on Expenses"])]);
+  toast("Xero file downloaded (sample)");
+};
+$("x-myob").onclick = () => {
+  const ap = claims.filter(c => c.status === "approved");
+  download("TravelClaim_MYOB_purchases_demo.csv", [["Co./Last Name", "Supplier Invoice No.", "Date", "Description", "Account No.", "Amount", "Tax Code"],
+    ...ap.map(c => [c.s, `TC-${c.d.replace(/-/g, "")}-${c.id}`, au(c.d), `Travel ${day(c.d)}: ${stops(c)}`, "", (c.cents / 100).toFixed(2), "GST"])]);
+  toast("MYOB file downloaded (sample)");
+};
+$("x-paid").onclick = () => {
+  const ap = claims.filter(c => c.status === "approved");
+  ap.forEach(c => c.status = "paid");
+  log.unshift(`${stamp()} · Accounts marked ${ap.length} claims paid`);
+  toast(`${ap.length} claims marked paid`); render();
+};
+render();
+</script>
+</body>
+</html>
