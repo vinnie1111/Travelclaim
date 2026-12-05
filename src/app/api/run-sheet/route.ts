@@ -1,7 +1,8 @@
 import { apiContext, fail } from "@/lib/data";
 import { readRunSheet } from "@/lib/runsheet";
+import { fillMissingRoutes } from "@/lib/fill-routes";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Upload a run sheet screenshot: Claude reads the jobs, the screenshot is kept with the claim.
 export async function POST(req: Request) {
@@ -23,5 +24,9 @@ export async function POST(req: Request) {
   const screenshotPath = `${ctx.user.id}/${sheet.date}-${Date.now()}.${ext}`;
   const up = await ctx.supabase.storage.from("run-sheets").upload(screenshotPath, bytes, { contentType: type });
   const { data: same } = await ctx.supabase.from("claims").select("id").eq("user_id", ctx.user.id).eq("work_date", sheet.date);
-  return Response.json({ sheet, screenshotPath: up.error ? null : screenshotPath, existing: same?.length ?? 0 });
+  // New legs (e.g. a new yard or suburb) are worked out straight away, so nobody sees an extra step.
+  let added = 0;
+  try { added = await fillMissingRoutes(ctx, sheet.jobs); }
+  catch (e) { console.error("auto estimate failed", e); }
+  return Response.json({ sheet, added, screenshotPath: up.error ? null : screenshotPath, existing: same?.length ?? 0 });
 }

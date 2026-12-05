@@ -45,6 +45,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
       fd.append("file", blob, blob === file ? file.name : "run-sheet.jpg");
       const out = await call("/api/run-sheet", { method: "POST", body: fd });
       setSheet(out.sheet); setShot(out.screenshotPath); setExisting(out.existing);
+      if (out.added) router.refresh(); // new legs were saved: reload the route list
     } catch (err) { setError((err as Error).message); }
     setBusy("");
   }
@@ -81,7 +82,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
         <label className={`card flex cursor-pointer flex-col items-center gap-2 border-dashed p-10 text-center ${busy ? "pointer-events-none opacity-70" : "hover:border-accent"}`}>
           <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={!!busy} />
           <span className="text-lg font-semibold">{busy === "reading" ? "Reading your run sheet…" : "Choose run sheet screenshot"}</span>
-          <span className="muted">{busy === "reading" ? "This takes about 10 to 20 seconds." : "The end-of-day Manage Run Sheet page, all jobs showing."}</span>
+          <span className="muted">{busy === "reading" ? "This takes about 10 to 30 seconds." : "The end-of-day Manage Run Sheet page, all jobs showing."}</span>
         </label>
       )}
 
@@ -111,7 +112,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
             <button className="btn" onClick={() => { setSheet(null); setError(""); }} disabled={!!busy}>Start again</button>
           </div>
           {claim.missing.length > 0 && (
-            <p className="muted">New legs get a peak-traffic estimate that is saved to your company&apos;s route list, so the same leg is always the same time.</p>
+            <p className="muted">Couldn&apos;t work out these legs automatically. Tap the button to try again.</p>
           )}
         </>
       )}

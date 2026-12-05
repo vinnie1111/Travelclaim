@@ -85,7 +85,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
       const up = await sb.storage.from("signatures").upload(signature_path, sig, { upsert: true, contentType: "image/png" });
       if (up.error) { setBusy(false); return setMsg({ ok: false, text: "Couldn't save the signature: " + up.error.message }); }
     }
-    const { error } = await sb.from("profiles").update({ ...f, signature_path, updated_at: new Date().toISOString() }).eq("id", profile.id);
+    const { error } = await sb.from("profiles").update({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), signature_path, updated_at: new Date().toISOString() }).eq("id", profile.id);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: "Couldn't save: " + error.message });
     setMsg({ ok: true, text: "Saved." });

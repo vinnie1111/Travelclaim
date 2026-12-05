@@ -98,7 +98,7 @@ export function buildStops(jobs: Job[], rules: Rules) {
     if (!key) continue;
     const s = stops.find(x => x.key === key);
     if (s) s.jobs.push(j);
-    else stops.push({ key, suburb: j.suburb || j.address, address: j.address || j.suburb, jobNo: formJobNo(j.jobNo), jobs: [j] });
+    else stops.push({ key, suburb: (j.suburb || j.address).trim(), address: j.address || j.suburb, jobNo: formJobNo(j.jobNo), jobs: [j] });
   }
   return { stops, skipped };
 }
@@ -107,7 +107,8 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
   const { stops, skipped } = buildStops(jobs, rules);
   const legs: Leg[] = [];
   if (stops.length) {
-    const points = [{ suburb: yard.suburb, yard: true }, ...stops.map(s => ({ suburb: s.suburb, yard: false })), { suburb: yard.suburb, yard: true }];
+    const ys = (yard.suburb || "").trim();
+    const points = [{ suburb: ys, yard: true }, ...stops.map(s => ({ suburb: s.suburb, yard: false })), { suburb: ys, yard: true }];
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i], b = points[i + 1];
       const label = (a.yard ? `Yard (${a.suburb})` : a.suburb) + " > " + (b.yard ? `Yard (${b.suburb})` : b.suburb);
