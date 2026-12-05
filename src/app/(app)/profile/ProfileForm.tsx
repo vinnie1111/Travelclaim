@@ -115,7 +115,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
         <span className="label">Signature</span>
         {drawing ? (
           <div className="space-y-2">
-            <canvas ref={pad} className="h-36 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white" />
+            <canvas ref={pad} className="h-36 w-full touch-none rounded-lg border border-dashed border-ink-soft/60 bg-white" />
             <div className="flex gap-2">
               <button type="button" className="btn" onClick={keepDrawing}>Use this</button>
               <button type="button" className="btn" onClick={() => setDrawing(false)}>Cancel</button>
@@ -123,7 +123,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="flex h-24 items-center justify-center rounded-lg border border-slate-200 bg-white">
+            <div className="flex h-24 items-center justify-center rounded-lg border border-line bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {preview ? <img src={preview} alt="Your signature" className="max-h-16" /> : <span className="muted">No signature yet</span>}
             </div>

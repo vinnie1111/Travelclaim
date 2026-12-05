@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   },
   // The blank form and handwriting font are read from disk when a PDF is made.
   outputFileTracingIncludes: { "/api/claims": ["./assets/**"] },
+  // The landing page is plain HTML built with scroll-craft (public/welcome).
+  async rewrites() {
+    return [{ source: "/welcome", destination: "/welcome/index.html" }];
+  },
   serverExternalPackages: ["pdf-lib", "@pdf-lib/fontkit"],
 };
 

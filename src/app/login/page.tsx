@@ -23,7 +23,7 @@ export default function Login() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5">
       <div className="mb-8">
-        <div className="text-2xl font-bold tracking-tight">Travel<span className="text-accent">Claim</span></div>
+        <a href="/welcome" className="font-display text-2xl font-bold tracking-tight">Travel<span className="text-accent">Claim</span></a>
         <p className="muted mt-1">Your travel claim, straight from your run sheet.</p>
       </div>
       <form onSubmit={submit} className="card space-y-4 p-5">

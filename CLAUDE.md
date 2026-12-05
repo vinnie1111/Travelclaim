@@ -23,7 +23,7 @@ Company #1 is Star Scaffolds. No public sign-up or billing yet.
    The contractor cannot type minutes or km.
 5. Company rules come from `companies.rules` (JSON). Never hard-code Star's numbers outside `DEFAULT_RULES`.
 6. Every table has row level security. A user only sees their own claims and their own company's routes.
-7. Design: clean and professional. One accent colour (blue #1d4ed8), Inter font, phone-first, no clutter.
+7. Design: clean and professional, phone-first. One accent colour (cobalt #1f48d6), Archivo for headings + Geist for text. Landing page = public/welcome (scroll-craft, see design/BRIEF.md); app screens use the same tokens in src/app/globals.css.
    Do not show company rules on the claim page (they still apply in code).
 8. Test each step on a real run sheet before calling it done.
 

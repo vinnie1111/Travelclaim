@@ -1,0 +1,249 @@
+<!doctype html>
+<!-- TravelClaim landing page. Built with scroll-craft by Nate Herk (MIT, see SCROLLCRAFT-LICENSE.txt). Brief: design/BRIEF.md -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TravelClaim · your travel claim from one screenshot</title>
+<meta name="description" content="Upload your end-of-day run sheet. TravelClaim works out every leg and makes the signed claim PDF.">
+<meta name="theme-color" content="#f4f6f9">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f48d6'/><path d='M9 21l5-10 4 6 5-8' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/welcome/scrollcraft.css">
+<style>
+  :root {
+    --sc-canvas:     #f4f6f9;
+    --sc-surface:    #ffffff;
+    --sc-ink:        #0f1524;
+    --sc-ink-soft:   #4b5874;
+    --sc-accent:     #1f48d6;
+    --sc-accent-ink: #ffffff;
+    --sc-font-display: "Archivo", system-ui, sans-serif;
+    --sc-font-text:    "Geist", system-ui, sans-serif;
+    --line: #dfe4ee;
+  }
+  body { background: var(--sc-canvas); color: var(--sc-ink); }
+
+  /* bar */
+  .bar { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+         padding: var(--sc-3) var(--sc-gutter); background: color-mix(in oklab, var(--sc-canvas) 82%, transparent); backdrop-filter: blur(10px); }
+  .mark { font: 700 1.15rem/1 var(--sc-font-display); letter-spacing: -0.02em; color: var(--sc-ink); text-decoration: none; }
+  .mark b { color: var(--sc-accent); font-weight: 700; }
+  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.15rem; border-radius: 10px; font: 600 0.95rem/1 var(--sc-font-text);
+         background: var(--sc-accent); color: var(--sc-accent-ink); text-decoration: none; box-shadow: 0 6px 18px -8px rgba(31,72,214,.7); }
+  .btn--ghost { background: transparent; color: var(--sc-ink); box-shadow: none; border: 1px solid var(--line); }
+
+  /* 1 · hero: three planes (route grid, phone, total chip) at different depths */
+  .hero { min-height: 100svh; display: grid; align-items: center; padding: calc(var(--sc-9) + 1rem) var(--sc-gutter) var(--sc-8); }
+  .hero__in { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: var(--sc-8); align-items: center; max-width: 1180px; margin: 0 auto; width: 100%; }
+  .hero h1 { font-size: var(--sc-t-3xl); text-wrap: balance; }
+  .hero .sc-lede { color: var(--sc-ink-soft); max-width: 34ch; }
+  .hero__ctas { display: flex; gap: var(--sc-3); flex-wrap: wrap; }
+  .scene { position: relative; height: min(76svh, 620px); }
+  .plane { position: absolute; inset: 0; will-change: transform; }
+  .grid { background-image: radial-gradient(circle at 1px 1px, #c9d2e3 1.2px, transparent 0); background-size: 26px 26px;
+          mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 40%, transparent 75%); }
+  .route { position: absolute; inset: 6% 0 auto 0; width: 100%; height: 88%; }
+  .route path { fill: none; stroke: var(--sc-accent); stroke-width: 2.5; stroke-dasharray: 6 8; opacity: .55; }
+  .route circle { fill: var(--sc-surface); stroke: var(--sc-accent); stroke-width: 2.5; }
+  .phone { position: absolute; left: 50%; top: 50%; width: min(300px, 70vw); translate: -50% -50%; background: var(--sc-surface); border-radius: 34px;
+           padding: 14px; box-shadow: 0 2px 0 #fff inset, 0 40px 70px -30px rgba(15,21,36,.45), 0 12px 24px -12px rgba(15,21,36,.25); border: 1px solid var(--line); }
+  .phone__screen { border-radius: 22px; background: #f8fafc; padding: 18px 16px; display: grid; gap: 10px; font: 500 0.82rem/1.3 var(--sc-font-text); }
+  .phone__h { font: 600 0.95rem/1.2 var(--sc-font-display); }
+  .leg { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+  .leg span:nth-child(2) { color: var(--sc-ink-soft); font-family: "Geist Mono", monospace; font-size: .78rem; }
+  .leg span:nth-child(3) { color: var(--sc-accent); font-weight: 600; font-family: "Geist Mono", monospace; }
+  .leg .z { color: #b6bfd0 !important; }
+  .chip { position: absolute; right: 2%; bottom: 10%; background: var(--sc-ink); color: #fff; border-radius: 16px; padding: 14px 18px;
+          box-shadow: 0 24px 40px -18px rgba(15,21,36,.6); font: 600 0.8rem/1.2 var(--sc-font-text); }
+  .chip strong { display: block; font: 700 1.9rem/1 var(--sc-font-display); letter-spacing: -0.03em; margin-top: 4px; }
+
+  /* 2 · the signature move: the run sheet turns into the claim as you scroll */
+  .forge { height: 100svh; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: var(--sc-8); align-items: center;
+           max-width: 1180px; margin: 0 auto; padding: var(--sc-9) var(--sc-gutter) var(--sc-6); }
+  .forge__say { position: relative; min-height: 12rem; }
+  .forge__say p { position: absolute; inset: 0 auto auto 0; font: 600 var(--sc-t-xl)/1.15 var(--sc-font-display); letter-spacing: -0.02em; max-width: 18ch; }
+  .forge__say p em { font-style: normal; color: var(--sc-accent); }
+  .sheet { background: var(--sc-surface); border: 1px solid var(--line); border-radius: 20px; padding: var(--sc-5);
+           box-shadow: 0 30px 60px -36px rgba(15,21,36,.35); font-family: var(--sc-font-text); }
+  .sheet__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sc-3); }
+  .sheet__head b { font: 600 1rem/1 var(--sc-font-display); }
+  .sheet__head small { color: var(--sc-ink-soft); font-size: .8rem; }
+  .rows { position: relative; }
+  .row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line);
+         transition: opacity .35s, transform .35s, height .35s; font-size: .95rem; }
+  .row i { font-style: normal; font: 500 .75rem/1 "Geist Mono", monospace; color: var(--sc-ink-soft); }
+  .row .tag { font: 500 .72rem/1 "Geist Mono", monospace; color: var(--sc-ink-soft); }
+  .row.dup { overflow: hidden; }
+  .forge[data-step="1"] .row.dup, .forge[data-step="2"] .row.dup, .forge[data-step="3"] .row.dup { opacity: 0; transform: translateY(-38px); height: 0; padding: 0; border: 0; }
+  .row.stop .tag::after { content: ""; }
+  .forge[data-step="1"] .row.stop .tag, .forge[data-step="2"] .row.stop .tag, .forge[data-step="3"] .row.stop .tag { color: var(--sc-accent); }
+  .legs { margin-top: var(--sc-4); max-height: 0; overflow: hidden; transition: max-height .45s ease; }
+  .forge[data-step="2"] .legs, .forge[data-step="3"] .legs { max-height: 14rem; }
+  .legs .leg { opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; font-size: .9rem; }
+  .forge[data-step="2"] .legs .leg, .forge[data-step="3"] .legs .leg { opacity: 1; transform: none; }
+  .legs .leg:nth-child(2) { transition-delay: .08s; } .legs .leg:nth-child(3) { transition-delay: .16s; } .legs .leg:nth-child(4) { transition-delay: .24s; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--sc-4); padding-top: var(--sc-4); border-top: 2px solid var(--sc-ink);
+           opacity: .25; transition: opacity .35s; }
+  .forge[data-step="3"] .total { opacity: 1; }
+  .total span { color: var(--sc-ink-soft); font-size: .9rem; }
+  .total strong { font: 700 2.4rem/1 var(--sc-font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+
+  /* 3 · rules: flow, split, trail-anchored */
+  .rules { max-width: 1180px; margin: 0 auto; padding: var(--sc-section) var(--sc-gutter); display: grid; grid-template-columns: 1fr 1fr; gap: var(--sc-8); align-items: start; }
+  .rules ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+  .rules li { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--sc-4); padding: var(--sc-4) 0; border-top: 1px solid var(--line); }
+  .rules li b { font: 700 1.5rem/1 var(--sc-font-display); letter-spacing: -0.03em; color: var(--sc-accent); }
+  .rules li span { color: var(--sc-ink-soft); }
+  .rules .sc-stack { position: sticky; top: 7rem; }
+
+  /* 4 · close: dark ground, holds */
+  .close { background: var(--sc-ink); color: #fff; display: grid; grid-template-rows: 1fr auto; min-height: 100svh; }
+  .close__in { display: grid; place-content: center; text-align: center; gap: var(--sc-5); padding: var(--sc-9) var(--sc-gutter); }
+  .close h2 { font-size: var(--sc-t-3xl); max-width: 14ch; margin: 0 auto; text-wrap: balance; color: #fff; }
+  .close p { color: #b7c3dd; margin: 0 auto; max-width: 38ch; }
+  .close .btn { justify-self: center; background: #fff; color: var(--sc-ink); box-shadow: 0 10px 30px -10px rgba(255,255,255,.35); }
+  .foot { display: flex; justify-content: space-between; gap: var(--sc-4); padding: var(--sc-5) var(--sc-gutter); color: #8f9cbb; font-size: .82rem; border-top: 1px solid #24304a; }
+
+  @media (max-width: 760px) {
+    .hero__in, .forge, .rules { grid-template-columns: 1fr; }
+    .hero h1, .close h2 { font-size: var(--sc-t-2xl); }
+    .scene { height: 400px; }
+    .chip { right: 0; top: 2%; bottom: auto; }
+    .forge { gap: var(--sc-5); padding-top: calc(var(--sc-8) + 1rem); align-content: start; }
+    .forge__say { min-height: 6.5rem; }
+    .forge__say p { font-size: var(--sc-t-lg); }
+    .sheet { padding: var(--sc-4); }
+    .rules li { grid-template-columns: 5.5rem 1fr; }
+    .rules .sc-stack { position: static; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .forge .row.dup { display: none; }
+    .forge .legs { max-height: none; }
+    .forge .legs .leg, .forge .total { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<span data-sc-progress></span>
+
+<header class="bar">
+  <a class="mark" href="/welcome">Travel<b>Claim</b></a>
+  <a class="btn" href="/login">Sign in</a>
+</header>
+
+<main>
+  <!-- 1 · RELIEF: the hero greets on landing. Three planes move at different rates. -->
+  <section class="hero" data-sc-act="flow" data-sc-drift="#f4f6f9">
+    <div class="hero__in">
+      <div class="sc-stack" data-sc-in data-sc-stagger="80">
+        <h1 class="sc-display sc-display--xl">Your travel claim, done from one screenshot.</h1>
+        <p class="sc-lede">Upload your end-of-day run sheet. TravelClaim works out every leg, applies the company rules and hands you the signed claim PDF.</p>
+        <div class="hero__ctas">
+          <a class="btn" href="/login">Sign in</a>
+          <a class="btn btn--ghost" href="#how">See how it works</a>
+        </div>
+      </div>
+      <div class="scene" aria-hidden="true">
+        <div class="plane grid" data-sc-parallax="-0.08"></div>
+        <svg class="plane route" viewBox="0 0 400 400" preserveAspectRatio="none" data-sc-parallax="-0.14">
+          <path d="M40 340 C 90 250, 120 230, 170 250 S 260 170, 300 120 S 350 70, 370 50"/>
+          <circle cx="40" cy="340" r="7"/><circle cx="170" cy="250" r="7"/><circle cx="300" cy="120" r="7"/><circle cx="370" cy="50" r="7"/>
+        </svg>
+        <div class="phone" data-sc-parallax="0.04">
+          <div class="phone__screen">
+            <div class="phone__h">Friday 4 December</div>
+            <div class="leg"><span>Yard › Werribee</span><span>59 min</span><span>+29</span></div>
+            <div class="leg"><span>Werribee › Manor Lakes</span><span>17 min</span><span class="z">+0</span></div>
+            <div class="leg"><span>Manor Lakes › Fraser Rise</span><span>49 min</span><span>+19</span></div>
+            <div class="leg"><span>Fraser Rise › Yard</span><span>90 min</span><span>+60</span></div>
+          </div>
+        </div>
+        <div class="chip" data-sc-parallax="0.16">Claim ready<strong>$108.00</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · PEAK: the signature move. The run sheet becomes the claim under your thumb. -->
+  <section id="how" data-sc-act="pin" data-sc-span="3.2" data-sc-drift="#eef2f8" class="forge-act">
+    <div data-sc-stage>
+      <div class="forge" data-step="0">
+        <div class="forge__say" aria-live="polite">
+          <p data-sc-cue="0 0.24 0">Your run sheet, <em>as it is</em>. Five jobs, one day.</p>
+          <p data-sc-cue="0.24 0.5">Same address? <em>One stop.</em> Rectifications are left off for you.</p>
+          <p data-sc-cue="0.5 0.76">Every leg gets its agreed time, <em>the same every time</em>.</p>
+          <p data-sc-cue="0.76">Minutes over 30 add up. <em>Claim done.</em></p>
+        </div>
+        <div class="sheet">
+          <div class="sheet__head"><b>Run sheet · Fri 4 Dec</b><small>5 jobs</small></div>
+          <div class="rows">
+            <div class="row"><i>#1</i><span>Werribee</span><span class="tag">Dismantle</span></div>
+            <div class="row"><i>#2</i><span>Manor Lakes</span><span class="tag">Dismantle</span></div>
+            <div class="row stop"><i>#3</i><span>Fraser Rise</span><span class="tag">3 jobs · 1 stop</span></div>
+            <div class="row dup"><i>#4</i><span>Fraser Rise</span><span class="tag">Install</span></div>
+            <div class="row dup"><i>#5</i><span>Fraser Rise</span><span class="tag">Dismantle</span></div>
+          </div>
+          <div class="legs">
+            <div class="leg"><span>Yard › Werribee</span><span>55 km · 59 min</span><span>+29</span></div>
+            <div class="leg"><span>Werribee › Manor Lakes</span><span>9 km · 17 min</span><span class="z">+0</span></div>
+            <div class="leg"><span>Manor Lakes › Fraser Rise</span><span>40 km · 49 min</span><span>+19</span></div>
+            <div class="leg"><span>Fraser Rise › Yard</span><span>85 km · 90 min</span><span>+60</span></div>
+          </div>
+          <div class="total"><span>108 paid minutes @ $1</span><strong data-total>$0.00</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · TRUST: plain rules, trail anchored, reads like a document on purpose. -->
+  <section class="sc-section" data-sc-act="flow" data-sc-drift="#f4f6f9">
+    <div class="rules">
+      <div class="sc-stack" data-sc-in>
+        <h2 class="sc-display sc-display--lg">Same rules for everyone. No arguing over minutes.</h2>
+        <p class="sc-body" style="color:var(--sc-ink-soft)">Leg times come from the company's agreed route list, not from anyone's guess on the day. A new leg is worked out once, saved, and used every time after.</p>
+      </div>
+      <ul data-sc-in data-sc-stagger="90">
+        <li><b>30 min</b><span>free on every leg: yard to first job, job to job, last job back to the yard.</span></li>
+        <li><b>$1</b><span>for every minute over that. Short legs earn nothing and never take anything away.</span></li>
+        <li><b>1 stop</b><span>for several jobs at the same address.</span></li>
+        <li><b>$0</b><span>for job or photo rectifications. They're left off the claim completely.</span></li>
+        <li><b>PDF</b><span>on the company's own form, filled in and signed, ready to send.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4 · RESOLVE: dark close that holds, footer inside. -->
+  <section class="close" data-sc-act="flow" data-sc-drift="#0f1524">
+    <div class="close__in" data-sc-in data-sc-stagger="90">
+      <h2 class="sc-display sc-display--lg">Finish the day. Claim done before you're home.</h2>
+      <p>Take the screenshot when you knock off, upload it, and the claim is saved with your history.</p>
+      <a class="btn" href="/login">Sign in</a>
+    </div>
+    <footer class="foot"><span>TravelClaim · trial</span><span>Invite only during the trial</span></footer>
+  </section>
+</main>
+
+<script src="/welcome/scrollcraft.js"></script>
+<script>
+  ScrollCraft.mount(document.body);
+  // Signature move: the forge reads its act's progress (--sc-p) and steps the sheet through
+  // read > merge > legs > total, counting the total up to the real $108 from 4 Dec.
+  (function () {
+    var act = document.querySelector('.forge-act'), forge = act && act.querySelector('.forge'), out = act && act.querySelector('[data-total]');
+    if (!act) return;
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, last = -1;
+    function tick() {
+      var p = parseFloat(getComputedStyle(act).getPropertyValue('--sc-p')) || 0;
+      var step = reduce ? 3 : p < 0.24 ? 0 : p < 0.5 ? 1 : p < 0.76 ? 2 : 3;
+      if (step !== last) { forge.setAttribute('data-step', step); last = step; }
+      var t = reduce ? 1 : Math.min(1, Math.max(0, (p - 0.76) / 0.16));
+      out.textContent = '$' + (108 * (1 - Math.pow(1 - t, 3))).toFixed(2);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>

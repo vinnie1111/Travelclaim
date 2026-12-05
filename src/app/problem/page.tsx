@@ -21,10 +21,10 @@ export default async function Problem({ searchParams }: { searchParams: Promise<
   const p = PROBLEMS[code] ?? { title: "Something isn't set up right", fix: <>Send a screenshot of this page to Claude.</> };
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-5">
-      <div className="text-lg font-bold">Travel<span className="text-accent">Claim</span></div>
+      <div className="font-display text-lg font-bold">Travel<span className="text-accent">Claim</span></div>
       <div className="card space-y-3 p-5">
         <h1 className="text-xl font-semibold">{p.title}</h1>
-        <p className="text-[15px] text-slate-700">{p.fix}</p>
+        <p className="text-[15px] text-ink">{p.fix}</p>
         <p className="muted">Code: {code || "unknown"}</p>
       </div>
       <Link href="/login" className="btn">Back to sign in</Link>

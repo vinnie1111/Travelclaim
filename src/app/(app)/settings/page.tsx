@@ -37,18 +37,18 @@ export default async function Settings() {
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs uppercase tracking-wide text-ink-soft">
               <tr><th className="p-3">Route</th><th className="p-3 text-right">km</th><th className="p-3 text-right">Peak</th><th className="p-3 text-right">Claimed</th><th className="p-3"></th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line">
               {routes.map(({ id, source, route: x }) => (
                 <tr key={id}>
-                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-slate-400">{SOURCE[source] ?? source}</div></td>
+                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-ink-soft/60">{SOURCE[source] ?? source}</div></td>
                   <td className="p-3 text-right tabular-nums">{x.km}</td>
                   <td className="p-3 text-right tabular-nums">{x.peakMins}</td>
                   <td className="p-3 text-right tabular-nums">{factorMins(x.peakMins, r.timeFactorPct)}</td>
                   <td className="p-3 text-right">
-                    <form action={deleteRoute}><input type="hidden" name="id" value={id} /><button className="text-sm text-slate-400 hover:text-red-600">Remove</button></form>
+                    <form action={deleteRoute}><input type="hidden" name="id" value={id} /><button className="text-sm text-ink-soft/60 hover:text-red-600">Remove</button></form>
                   </td>
                 </tr>
               ))}

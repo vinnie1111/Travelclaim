@@ -22,7 +22,7 @@ export default async function Claims() {
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Claims</h1>
-          <p className="muted">This month: <span className="font-semibold text-slate-800">{dollars(thisMonth)}</span></p>
+          <p className="muted">This month: <span className="font-semibold text-ink">{dollars(thisMonth)}</span></p>
         </div>
         <Link href="/claims/new" className="btn btn-primary">New claim</Link>
       </div>
@@ -32,10 +32,10 @@ export default async function Claims() {
           <p className="muted mt-1">Take a screenshot of your run sheet at the end of the day, then tap New claim.</p>
         </div>
       ) : (
-        <ul className="card divide-y divide-slate-100">
+        <ul className="card divide-y divide-line">
           {list.map(c => (
             <li key={c.id}>
-              <Link href={`/claims/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+              <Link href={`/claims/${c.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-canvas">
                 <div>
                   <div className="font-medium">{dayName(c.work_date)}</div>
                   <div className="muted">{(c.result?.stops ?? []).map((s: { suburb: string }) => s.suburb).join(" · ")}</div>
