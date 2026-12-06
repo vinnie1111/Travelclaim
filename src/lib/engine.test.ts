@@ -75,7 +75,7 @@ describe("same-suburb hops (9 Nov: two Tarneit stops, two Manor Lakes stops)", (
     const local = r.legs.filter(l => l.local);
     expect(local.map(l => l.label)).toEqual(["Tarneit > Tarneit", "Manor Lakes > Manor Lakes"]);
     expect(local.every(l => l.guessed && l.plus === 0)).toBe(true);
-    expect(r.legs.find(l => l.label === "Tarneit > Manor Lakes")?.mins).not.toBeNull;
+    expect(r.legs.find(l => l.label === "Tarneit > Manor Lakes")?.mins).not.toBeNull();
   });
   it("uses a saved address-to-address route once it exists (either direction)", () => {
     const saved = [...STAR_ROUTES, { from: "Lot 926, 40 Hock St, Tarneit", to: "Lot 1802, 503 Bethany Rd, Tarneit", km: 4, peakMins: 11, twoWay: true }];
