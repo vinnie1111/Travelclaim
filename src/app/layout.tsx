@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   // Lets subbies add it to the iPhone home screen and open it like an app (no Safari bars).
   appleWebApp: { capable: true, title: "TravelClaim", statusBarStyle: "default" },
   other: { "apple-mobile-web-app-capable": "yes" },
-  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+  icons: { icon: [{ url: "/icons/icon-192.png?v=2", sizes: "192x192" }], apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" }] },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f2f4f7" };
 

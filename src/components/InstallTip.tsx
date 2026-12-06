@@ -15,7 +15,7 @@ export default function InstallTip() {
   const close = () => { localStorage.setItem("tc-install-tip", "no"); setKind(""); };
   return (
     <div className="card mb-5 flex items-start gap-3 p-4">
-      <img src="/icons/apple-touch-icon.png" alt="" width={44} height={44} className="rounded-xl" />
+      <img src="/icons/apple-touch-icon.png?v=2" alt="" width={44} height={44} className="rounded-xl" />
       <div className="min-w-0 flex-1 text-[15px]">
         <p className="font-semibold">Put TravelClaim on your home screen</p>
         {kind === "ios" ? (
