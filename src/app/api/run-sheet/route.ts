@@ -19,11 +19,15 @@ export async function POST(req: Request) {
     console.error("run sheet read failed", e);
     return fail(readError(e), 502);
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(sheet.date)) return fail("Couldn't find the date on that run sheet.");
+  // A screenshot of the bottom of a long list has no date: the page joins it to the matching day.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sheet.date)) sheet.date = "";
+  if (!sheet.jobs.length) return fail("Couldn't find any jobs on that screenshot.");
   const ext = type.split("/")[1];
-  const screenshotPath = `${ctx.user.id}/${sheet.date}-${Date.now()}.${ext}`;
+  const screenshotPath = `${ctx.user.id}/${sheet.date || "undated"}-${Date.now()}.${ext}`;
   const up = await ctx.supabase.storage.from("run-sheets").upload(screenshotPath, bytes, { contentType: type });
-  const { data: same } = await ctx.supabase.from("claims").select("id").eq("user_id", ctx.user.id).eq("work_date", sheet.date);
+  const { data: same } = sheet.date
+    ? await ctx.supabase.from("claims").select("id").eq("user_id", ctx.user.id).eq("work_date", sheet.date)
+    : { data: [] };
   // New legs (e.g. a new yard or suburb) are worked out straight away, so nobody sees an extra step.
   let added = 0;
   try { added = await fillMissingRoutes(ctx, sheet.jobs); }
