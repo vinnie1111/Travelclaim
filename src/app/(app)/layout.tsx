@@ -22,7 +22,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <p className="sr-only">{company.name}</p>
       </header>
-      <main className="mx-auto max-w-2xl px-4 py-6"><InstallTip />{children}</main>
+      <main className="mx-auto max-w-2xl px-4 py-6">{children}</main>
+      <InstallTip />
     </>
   );
 }
