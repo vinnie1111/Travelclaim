@@ -43,7 +43,7 @@ Read every job row in the order shown, top to bottom, and return:
   - suburb: the suburb only.
   - product: the product code (e.g. HOP, FEPS, IGRS).
   - direction: "install" if the arrow next to the product points up, "dismantle" if it points down.
-  - rectification: true only if the row says "job rectification" or "photo rectification". Jobs marked Job Not Ready are normal jobs (false).
+  - rectification: true only if the row says "job rectification" or "photo rectification". Jobs marked Job Not Ready and CUS jobs are normal jobs (false).
 If something can't be read, use an empty string.`;
 
 async function ask(content: Anthropic.Beta.BetaContentBlockParam[], schema: { [key: string]: unknown }, maxTokens = 8000) {
