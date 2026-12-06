@@ -42,52 +42,67 @@ export async function buildClaimPdf(opts: {
   const doc = await PDFDocument.load(form);
   doc.registerFontkit(fontkit);
   const hand = await doc.embedFont(font, { subset: true });
-  const page = doc.getPages()[0];
-  const H = page.getHeight();
+  const sig = opts.signaturePng ? await doc.embedPng(opts.signaturePng) : null;
 
-  const write = (x: number, yTop: number, text: string, maxW?: number, size = 11) => {
-    if (maxW) while (hand.widthOfTextAtSize(text, size) > maxW && size > 6) size -= 0.25;
-    page.drawText(text, { x, y: H - yTop, size, font: hand, color: BLUE });
-  };
-
-  // Header
-  write(262, 47, claim.stops.map(s => s.jobNo).filter(Boolean).join(" / "), 282);
-  write(282, 75, claim.builders.join(" / "), 262);
-  write(264, 103, siteAddresses(claim, hand, 282), 282);
-  write(112, 138, profile.salesManager);
-  write(149, 161, profile.company);
-  write(105, 187, auDate(opts.date));
-
-  // One line per leg
-  claim.legs.forEach((l, i) => {
-    const y = LINE_Y[i];
-    write(60, y, l.label, 200);
-    write(268, y, `${l.km} km`);
-    write(318, y, `${l.mins} mins`);
-    write(378, y, `(+${l.plus})`);
-  });
-  const what = claim.paidLegs === claim.legs.length ? "legs" : "legs over 30 min";
-  const rate = rules.centsPerMin === 100 ? "$1/min" : `$${(rules.centsPerMin / 100).toFixed(2)}/min`;
-  const tot = `Total ${claim.totalMins} mins - ${claim.freeMins} mins (${claim.paidLegs} ${what} x ${rules.freeMinsPerLeg} min) = ${claim.paidMins} mins @ ${rate}`;
-  const route = "Route as per Run Sheet #" + (opts.runSheetNo || "");
-  const n = claim.legs.length;
-  if (n + 2 > LINE_Y.length) write(60, LINE_Y[n], tot + "   " + route, 470);
-  else { write(60, LINE_Y[n], tot, 470); write(60, LINE_Y[n + 1], route); }
-
-  // Bottom
-  write(183, 365, `${claim.totalMins} - ${claim.freeMins}`);
-  write(181, 390, (claim.amountCents / 100).toFixed(2));
-  write(286, 381, auDate(opts.date).slice(0, 5));
-  write(378, 380, profile.formName);
-
-  drawTicks(page, claim.ticks, H);
-
-  if (opts.signaturePng) {
-    const img = await doc.embedPng(opts.signaturePng);
-    let h = 30, w = (h * img.width) / img.height;
-    if (w > 110) { w = 110; h = (w * img.height) / img.width; }
-    page.drawImage(img, { x: 474, y: H - 385, width: w, height: h });
+  // The form has room for 5 legs. Longer days carry on onto another copy of the form; totals go on the last one.
+  const per = Math.max(1, rules.maxLegsPerForm);
+  const chunks: ClaimResult["legs"][] = [];
+  for (let i = 0; i < Math.max(1, claim.legs.length); i += per) chunks.push(claim.legs.slice(i, i + per));
+  if (chunks.length > 1) {
+    const copies = await doc.copyPages(doc, Array(chunks.length - 1).fill(0));
+    copies.forEach(p => doc.addPage(p));
   }
+  const pages = doc.getPages();
+
+  chunks.forEach((legs, pi) => {
+    const page = pages[pi], H = page.getHeight(), last = pi === chunks.length - 1;
+    const write = (x: number, yTop: number, text: string, maxW?: number, size = 11) => {
+      if (maxW) while (hand.widthOfTextAtSize(text, size) > maxW && size > 6) size -= 0.25;
+      page.drawText(text, { x, y: H - yTop, size, font: hand, color: BLUE });
+    };
+
+    // Header
+    write(262, 47, claim.stops.map(s => s.jobNo).filter(Boolean).join(" / "), 282);
+    write(282, 75, claim.builders.join(" / "), 262);
+    write(264, 103, siteAddresses(claim, hand, 282), 282);
+    write(112, 138, profile.salesManager);
+    write(149, 161, profile.company);
+    write(105, 187, auDate(opts.date));
+
+    // One line per leg
+    legs.forEach((l, i) => {
+      const y = LINE_Y[i];
+      write(60, y, l.label, 200);
+      write(268, y, `${l.km} km`);
+      write(318, y, `${l.mins} mins`);
+      write(378, y, `(+${l.plus})`);
+    });
+    const n = legs.length;
+    if (!last) {
+      write(60, LINE_Y[n], `Continued on page ${pi + 2} of ${chunks.length}`);
+    } else {
+      const what = claim.paidLegs === claim.legs.length ? "legs" : "legs over 30 min";
+      const rate = rules.centsPerMin === 100 ? "$1/min" : `$${(rules.centsPerMin / 100).toFixed(2)}/min`;
+      const tot = `Total ${claim.totalMins} mins - ${claim.freeMins} mins (${claim.paidLegs} ${what} x ${rules.freeMinsPerLeg} min) = ${claim.paidMins} mins @ ${rate}`;
+      const route = "Route as per Run Sheet #" + (opts.runSheetNo || "") + (chunks.length > 1 ? `   (page ${pi + 1} of ${chunks.length})` : "");
+      if (n + 2 > LINE_Y.length) write(60, LINE_Y[n], tot + "   " + route, 470);
+      else { write(60, LINE_Y[n], tot, 470); write(60, LINE_Y[n + 1], route); }
+
+      // Bottom
+      write(183, 365, `${claim.totalMins} - ${claim.freeMins}`);
+      write(181, 390, (claim.amountCents / 100).toFixed(2));
+    }
+    write(286, 381, auDate(opts.date).slice(0, 5));
+    write(378, 380, profile.formName);
+
+    drawTicks(page, claim.ticks, H);
+
+    if (sig) {
+      let h = 30, w = (h * sig.width) / sig.height;
+      if (w > 110) { w = 110; h = (w * sig.height) / sig.width; }
+      page.drawImage(sig, { x: 474, y: H - 385, width: w, height: h });
+    }
+  });
   return doc.save();
 }
 
