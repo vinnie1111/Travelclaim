@@ -46,7 +46,13 @@ export interface Leg {
   km: number | null; peakMins: number | null;
   mins: number | null;  // after the time factor
   plus: number | null;  // paid minutes on this leg
+  fromAddress?: string; toAddress?: string;
+  local?: boolean;      // both ends in the same suburb (routes saved by street address)
+  guessed?: boolean;    // same-suburb hop with no saved route yet: uses LOCAL_HOP until one is estimated
 }
+
+/** A hop between two addresses in the same suburb, before it has been estimated. Always well under the free minutes. */
+export const LOCAL_HOP = { km: 3, peakMins: 8 };
 
 export interface ClaimResult {
   stops: Stop[];
@@ -108,16 +114,22 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
   const legs: Leg[] = [];
   if (stops.length) {
     const ys = (yard.suburb || "").trim();
-    const points = [{ suburb: ys, yard: true }, ...stops.map(s => ({ suburb: s.suburb, yard: false })), { suburb: ys, yard: true }];
+    const ya = (yard.address || ys).trim();
+    const points = [{ suburb: ys, address: ya, yard: true }, ...stops.map(s => ({ suburb: s.suburb, address: s.address, yard: false })), { suburb: ys, address: ya, yard: true }];
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i], b = points[i + 1];
       const label = (a.yard ? `Yard (${a.suburb})` : a.suburb) + " > " + (b.yard ? `Yard (${b.suburb})` : b.suburb);
-      const r = findRoute(routes, a.suburb, b.suburb);
+      // Same suburb (e.g. two streets in Tarneit): a suburb-to-suburb route makes no sense, so match by street address,
+      // and never hold the claim up: use a short local hop until the real one has been estimated.
+      const local = norm(a.suburb) === norm(b.suburb);
+      const found = local ? findRoute(routes, a.address, b.address) : findRoute(routes, a.suburb, b.suburb);
+      const r = found ?? (local ? LOCAL_HOP : null);
       const mins = r ? factorMins(r.peakMins, rules.timeFactorPct) : null;
       legs.push({
-        from: a.suburb, to: b.suburb, label,
+        from: a.suburb, to: b.suburb, label, fromAddress: a.address, toAddress: b.address,
         km: r ? r.km : null, peakMins: r ? r.peakMins : null,
         mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
+        ...(local ? { local: true, guessed: !found } : {}),
       });
     }
   }

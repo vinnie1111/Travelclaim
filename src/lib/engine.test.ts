@@ -62,3 +62,24 @@ describe("rules", () => {
     expect(r.amountCents).toBe((59 - 30 + 57 - 30) * 100);
   });
 });
+
+describe("same-suburb hops (9 Nov: two Tarneit stops, two Manor Lakes stops)", () => {
+  const jobs = [
+    job({ address: "Lot 1802, 503 Bethany Rd, Tarneit", suburb: "Tarneit" }),
+    job({ address: "Lot 926, 40 Hock St, Tarneit", suburb: "Tarneit" }),
+    job({ address: "Lot 15519, 105 Spearmint Blvd, Manor Lakes", suburb: "Manor Lakes" }),
+    job({ address: "Lot 6423, 62 Wendouree Cres, Manor Lakes", suburb: "Manor Lakes" }),
+  ];
+  it("never blocks the claim and pays nothing on the local hops", () => {
+    const r = computeClaim(jobs, yard, STAR_ROUTES);
+    const local = r.legs.filter(l => l.local);
+    expect(local.map(l => l.label)).toEqual(["Tarneit > Tarneit", "Manor Lakes > Manor Lakes"]);
+    expect(local.every(l => l.guessed && l.plus === 0)).toBe(true);
+    expect(r.legs.find(l => l.label === "Tarneit > Manor Lakes")?.mins).not.toBeNull;
+  });
+  it("uses a saved address-to-address route once it exists (either direction)", () => {
+    const saved = [...STAR_ROUTES, { from: "Lot 926, 40 Hock St, Tarneit", to: "Lot 1802, 503 Bethany Rd, Tarneit", km: 4, peakMins: 11, twoWay: true }];
+    const leg = computeClaim(jobs, yard, saved).legs[1];
+    expect([leg.km, leg.mins, leg.guessed]).toEqual([4, 10, false]);
+  });
+});
