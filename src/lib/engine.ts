@@ -102,7 +102,9 @@ export function buildStops(jobs: Job[], rules: Rules) {
     if (rules.skipRectifications && j.rectification) { skipped.push(j); continue; }
     const key = norm(j.address || j.suburb);
     if (!key) continue;
-    const s = stops.find(x => x.key === key);
+    // Jobs one after another at the same address are one stop. Going back to a site later in the day is a new stop.
+    const prev = stops[stops.length - 1];
+    const s = prev && prev.key === key ? prev : undefined;
     if (s) s.jobs.push(j);
     else stops.push({ key, suburb: (j.suburb || j.address).trim(), address: j.address || j.suburb, jobNo: formJobNo(j.jobNo), jobs: [j] });
   }

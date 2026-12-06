@@ -11,8 +11,8 @@ export default function Ledger({ claim }: { claim: ClaimResult }) {
       <section className="p-4">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Stops</h3>
         <ul className="space-y-1.5">
-          {claim.stops.map(s => (
-            <li key={s.key} className="flex items-baseline justify-between gap-3 text-[15px]">
+          {claim.stops.map((s, i) => (
+            <li key={i + s.key} className="flex items-baseline justify-between gap-3 text-[15px]">
               <span>{s.address}</span>
               <span className="shrink-0 font-mono text-xs text-ink-soft">{s.jobNo}{s.jobs.length > 1 ? ` +${s.jobs.length - 1}` : ""}</span>
             </li>
