@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getContext } from "@/lib/data";
 import SignOut from "@/components/SignOut";
+import InstallTip from "@/components/InstallTip";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, company } = await getContext();
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <p className="sr-only">{company.name}</p>
       </header>
-      <main className="mx-auto max-w-2xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-2xl px-4 py-6"><InstallTip />{children}</main>
     </>
   );
 }
