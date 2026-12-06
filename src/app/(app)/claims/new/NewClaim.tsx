@@ -2,11 +2,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { computeClaim, type Job, type Route, type Rules, type Yard } from "@/lib/engine";
+import { computeClaim, type Route, type Rules, type Yard } from "@/lib/engine";
 import Ledger from "@/components/Ledger";
-
-/** One work day, built from one or more screenshots with the same date. */
-type Day = { id: number; date: string; jobs: Job[]; shot: string | null; existing: number; shots: number; savedId?: string };
+import { addSheet, joinTo, settle, type Batch, type Day } from "@/lib/join-sheets";
 
 const OK_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_SIDE = 7800; // Claude can't take images over 8000 px on a side (long scrolling screenshots)
@@ -39,19 +37,15 @@ async function call(url: string, init: RequestInit) {
   return body;
 }
 
-/** Two screenshots of the same day often overlap: keep each job once (same job number and address). */
-function mergeJobs(a: Job[], b: Job[]) {
-  const key = (j: Job) => `${j.jobNo}|${j.address}`.toLowerCase();
-  const seen = new Set(a.filter(j => j.jobNo).map(key));
-  return [...a, ...b.filter(j => !(j.jobNo && seen.has(key(j))))];
-}
-
 const longDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rules: Rules; yard: Yard }) {
   const router = useRouter();
-  const [days, setDays] = useState<Day[]>([]);
+  const [batch, setBatch] = useState<Batch>({ days: [], loose: [] });
+  const { days, loose } = batch;
+  const setDays = (f: (ds: Day[]) => Day[]) => setBatch(b => ({ ...b, days: f(b.days) }));
+  const [otherDate, setOtherDate] = useState("");
   const [reading, setReading] = useState<{ n: number; of: number } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [savingAll, setSavingAll] = useState(false);
@@ -74,16 +68,14 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
         const out = await call("/api/run-sheet", { method: "POST", body: fd });
         if (out.added) added = true;
         // Same date as a day already picked: it's the rest of that run sheet, so join them.
-        setDays(ds => {
-          const same = ds.find(d => d.date === out.sheet.date && !d.savedId);
-          if (same) return ds.map(d => (d === same ? { ...d, jobs: mergeJobs(d.jobs, out.sheet.jobs), shots: d.shots + 1 } : d));
-          const day: Day = { id: Date.now() + i, date: out.sheet.date, jobs: out.sheet.jobs, shot: out.screenshotPath, existing: out.existing, shots: 1 };
-          return [...ds, day].sort((a, b) => a.date.localeCompare(b.date));
-        });
+        // No date (bottom half of a long list): joined to the day it overlaps with.
+        const id = Date.now() + i;
+        setBatch(b => addSheet(b, out.sheet, id, out.screenshotPath, out.existing));
       } catch (err) {
         setErrors(es => [...es, `${files.length > 1 ? `Screenshot ${i + 1} of ${files.length}: ` : ""}${(err as Error).message}`]);
       }
     }
+    setBatch(b => settle(b, true)); // no overlap but only one day picked: it's that day
     setReading(null);
     if (added) router.refresh(); // new legs were saved: reload the route list
   }
@@ -122,6 +114,24 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
       </label>
 
       {errors.map((e, i) => <p key={i} className="error">{e}</p>)}
+
+      {!reading && loose.map(l => (
+        <div key={l.id} className="card space-y-3 p-4">
+          <p><b>Which day is this screenshot?</b> <span className="muted">It has no date on it and none of its jobs match another screenshot ({l.jobs.map(j => j.jobNo).filter(Boolean).slice(0, 3).join(", ")}{l.jobs.length > 3 ? "…" : ""}).</span></p>
+          <div className="flex flex-wrap gap-2">
+            {open.map(d => (
+              <button key={d.id} className="btn" onClick={() => setBatch(b => joinTo(b, l.id, d.id))}>{longDate(d.date)}</button>
+            ))}
+            <input type="date" className="input w-auto py-1" value={otherDate} max={new Date().toLocaleDateString("en-CA")}
+              onChange={e => setOtherDate(e.target.value)} aria-label="Another day" />
+            <button className="btn" disabled={!otherDate} onClick={() => {
+              setBatch(b => addSheet({ ...b, loose: b.loose.filter(x => x.id !== l.id) }, { date: otherDate, jobs: l.jobs }, l.id, null, 0));
+              setOtherDate("");
+            }}>Use this date</button>
+            <button className="btn" onClick={() => setBatch(b => ({ ...b, loose: b.loose.filter(x => x.id !== l.id) }))}>Remove</button>
+          </div>
+        </div>
+      ))}
 
       {days.map(d => (
         <DayClaim key={d.id} day={d} multi={days.length > 1} routes={routes} rules={rules} yard={yard}

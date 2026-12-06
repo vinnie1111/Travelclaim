@@ -8,7 +8,7 @@ const MODEL = "claude-sonnet-5-5";
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the environment
 
 const JobSchema = z.object({
-  jobNo: z.string(), builder: z.string(), address: z.string(), suburb: z.string(), product: z.string(),
+  row: z.number().int().optional(), jobNo: z.string(), builder: z.string(), address: z.string(), suburb: z.string(), product: z.string(),
   direction: z.enum(["install", "dismantle"]), rectification: z.boolean(),
 });
 const SheetSchema = z.object({ date: z.string(), jobs: z.array(JobSchema) });
@@ -18,14 +18,14 @@ const str = { type: "string" } as const;
 const SHEET_JSON_SCHEMA = {
   type: "object", additionalProperties: false, required: ["date", "jobs"],
   properties: {
-    date: { type: "string", description: "YYYY-MM-DD" },
+    date: { type: "string", description: "YYYY-MM-DD, or empty if no date is shown" },
     jobs: {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["jobNo", "builder", "address", "suburb", "product", "direction", "rectification"],
+        required: ["row", "jobNo", "builder", "address", "suburb", "product", "direction", "rectification"],
         properties: {
-          jobNo: str, builder: str, address: str, suburb: str, product: str,
+          row: { type: "integer" }, jobNo: str, builder: str, address: str, suburb: str, product: str,
           direction: { type: "string", enum: ["install", "dismantle"] }, rectification: { type: "boolean" },
         },
       },
@@ -35,8 +35,9 @@ const SHEET_JSON_SCHEMA = {
 
 const SHEET_PROMPT = `This is a screenshot of a scaffolding company's run sheet for one truck and one day, in Victoria, Australia.
 Read every job row in the order shown, top to bottom, and return:
-- date: the run sheet day as YYYY-MM-DD. If the year isn't shown, use the latest such date that is not after today ({TODAY}).
+- date: the run sheet day as YYYY-MM-DD. If the year isn't shown, use the latest such date that is not after today ({TODAY}). If no date is visible (e.g. a screenshot of the bottom of a long list), return an empty string. Never guess a date.
 - for each job:
+  - row: the row number shown on the left of the job (e.g. 3 for "#3"), or 0 if no number is shown.
   - jobNo: the job number exactly as shown (e.g. PFVK0114300006), not the #quote line under it.
   - builder: short builder name, without "Pty Ltd" or "(VIC)" (e.g. Carlisle Homes).
   - address: short site address: lot, street number, street with abbreviated type (Rd, St, Dr, Cl, Cres, Ave), suburb. No state or postcode. Do not include the italic task line (e.g. "LWDP - TFGR", "Internal Window Rail", "Unit 1 TFGR"). Example: "Lot 10137, 2 Craigavon Dr, Werribee".
@@ -44,6 +45,7 @@ Read every job row in the order shown, top to bottom, and return:
   - product: the product code (e.g. HOP, FEPS, IGRS).
   - direction: "install" if the arrow next to the product points up, "dismantle" if it points down.
   - rectification: true only if the row says "job rectification" or "photo rectification". Jobs marked Job Not Ready and CUS jobs are normal jobs (false).
+Skip any row cut off at the top or bottom edge whose job number can't be seen.
 If something can't be read, use an empty string.`;
 
 async function ask(content: Anthropic.Beta.BetaContentBlockParam[], schema: { [key: string]: unknown }, maxTokens = 8000) {

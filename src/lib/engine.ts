@@ -11,6 +11,7 @@ export interface Job {
   product: string;        // e.g. HOP, FEPS, IGRS
   direction: Direction;   // up arrow = install, down arrow = dismantle
   rectification: boolean; // "job rectification" or "photo rectification"
+  row?: number;           // "#N" row number on the run sheet (0 or missing if not shown)
 }
 
 export interface Rules {
