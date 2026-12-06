@@ -30,7 +30,7 @@ describe("long days", () => {
   it("puts more than 5 legs onto a second copy of the form, totals on the last page", async () => {
     const subs = ["Werribee", "Tarneit", "Truganina", "Manor Lakes", "Fraser Rise", "Deanside"];
     const jobs = subs.map((s, i) => ({ jobNo: `PFVK00000000${i}`, builder: "X", address: `${i + 1} Test St, ${s}`, suburb: s, product: "HOP", direction: "install" as const, rectification: false }));
-    const routes = [...STAR_ROUTES, ...subs.flatMap((a, i) => [{ from: a, to: subs[i + 1] ?? "Newcomb", km: 20, peakMins: 40 }, { from: "Newcomb", to: a, km: 50, peakMins: 60 }])];
+    const routes = [...STAR_ROUTES, ...subs.flatMap((a, i) => [{ from: a, to: subs[i + 1] ?? "Newcomb", km: 20, peakMins: 40, twoWay: false }, { from: "Newcomb", to: a, km: 50, peakMins: 60, twoWay: false }])];
     const claim = computeClaim(jobs, yard, routes);
     expect(claim.legs.length).toBe(7);
     expect(claim.missing.length).toBe(0);
