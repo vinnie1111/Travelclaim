@@ -35,7 +35,7 @@ const SHEET_JSON_SCHEMA = {
 
 const SHEET_PROMPT = `This is a screenshot of a scaffolding company's run sheet for one truck and one day, in Victoria, Australia.
 Read every job row in the order shown, top to bottom, and return:
-- date: the run sheet day as YYYY-MM-DD.
+- date: the run sheet day as YYYY-MM-DD. If the year isn't shown, use the latest such date that is not after today ({TODAY}).
 - for each job:
   - jobNo: the job number exactly as shown (e.g. PFVK0114300006), not the #quote line under it.
   - builder: short builder name, without "Pty Ltd" or "(VIC)" (e.g. Carlisle Homes).
@@ -65,7 +65,7 @@ export async function readRunSheet(imageBase64: string, mediaType: "image/png" |
   const out = await ask(
     [
       { type: "image", source: { type: "base64", media_type: mediaType, data: imageBase64 } },
-      { type: "text", text: SHEET_PROMPT },
+      { type: "text", text: SHEET_PROMPT.replace("{TODAY}", new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" })) },
     ],
     SHEET_JSON_SCHEMA,
   );
