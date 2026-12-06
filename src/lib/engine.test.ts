@@ -83,3 +83,18 @@ describe("same-suburb hops (9 Nov: two Tarneit stops, two Manor Lakes stops)", (
     expect([leg.km, leg.mins, leg.guessed]).toEqual([4, 10, false]);
   });
 });
+
+describe("return visits", () => {
+  const A = { address: "2 Craigavon Dr, Werribee", suburb: "Werribee" }, B = { address: "3 Tista Cl, Tarneit", suburb: "Tarneit" };
+  it("same address one after another = one stop", () => {
+    expect(computeClaim([job(A), job(A), job(B)], yard, STAR_ROUTES).stops.length).toBe(2);
+  });
+  it("going back to a site later in the day (A > B > A) is its own stop", () => {
+    const r = computeClaim([job(A), job(B), job(A)], yard, STAR_ROUTES);
+    expect(r.stops.map(s => s.suburb)).toEqual(["Werribee", "Tarneit", "Werribee"]);
+    expect(r.legs.length).toBe(4);
+  });
+  it("a rectification in between doesn't split a stop", () => {
+    expect(computeClaim([job(A), job({ ...B, rectification: true }), job(A)], yard, STAR_ROUTES).stops.length).toBe(1);
+  });
+});
