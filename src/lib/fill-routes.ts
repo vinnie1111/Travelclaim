@@ -11,17 +11,24 @@ export async function fillMissingRoutes(ctx: Ctx, jobs: Job[]): Promise<number> 
   const routes = (await getRoutes(ctx.supabase, ctx.company.id)).map(r => r.route);
   const yard = { suburb: ctx.profile.yard_suburb.trim(), address: ctx.profile.yard_address.trim() };
   const claim = computeClaim(jobs, yard, routes, ctx.company.rules);
-  if (!claim.missing.length) return 0;
-  const addr = (place: string) =>
-    place === yard.suburb ? `the yard at ${yard.address}` : (claim.stops.find(s => s.suburb === place)?.address ?? place) + ", VIC";
-  const todo = claim.missing.map(l => ({ from: l.from, to: l.to, fromAddress: addr(l.from), toAddress: addr(l.to) }));
+  // Legs with no route, plus same-suburb hops still on the stand-in time.
+  const need = claim.legs.filter(l => l.mins == null || l.guessed);
+  if (!need.length) return 0;
+  const isYard = (a?: string) => !!a && a === yard.address;
+  const addr = (a: string | undefined, place: string) => isYard(a) ? `the yard at ${yard.address}` : `${a || place}, VIC`;
+  // Same-suburb hops are saved by street address (both ways); others by suburb.
+  const todo = need.map(l => ({
+    from: l.local ? l.fromAddress! : l.from, to: l.local ? l.toAddress! : l.to, twoWay: !!l.local,
+    fromAddress: addr(l.fromAddress, l.from), toAddress: addr(l.toAddress, l.to),
+  }));
   const est = await estimateLegs(todo, routes);
   const rows = todo.flatMap((l, i) => {
     const e = est[i];
-    return e && e.km > 0 && e.peakMins > 0
-      ? [{ company_id: ctx.company.id, from_place: l.from, to_place: l.to, km: Math.round(e.km), peak_mins: Math.round(e.peakMins), source: "estimated", created_by: ctx.user.id }]
+    return e && e.peakMins > 0
+      ? [{ company_id: ctx.company.id, from_place: l.from, to_place: l.to, two_way: l.twoWay, km: Math.max(1, Math.round(e.km)), peak_mins: Math.round(e.peakMins), source: "estimated", created_by: ctx.user.id }]
       : [];
   });
+  if (!rows.length) return 0;
   const { error } = await ctx.supabase.from("routes").insert(rows);
   if (error) throw new Error("Couldn't save the new routes: " + error.message);
   return rows.length;
