@@ -19,7 +19,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-AU" className={`${text.variable} ${display.variable}`}>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh font-sans">
+        {/* Android/Chrome fires its install prompt early, before the app loads: keep it for the "Add to Home Screen" pop-up. */}
+        <script dangerouslySetInnerHTML={{ __html: `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__tcInstall=e})` }} />
+        {children}
+      </body>
     </html>
   );
 }

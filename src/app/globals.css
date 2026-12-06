@@ -34,3 +34,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-i
   .error { @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700; }
   .note { @apply rounded-lg bg-accent-soft px-3 py-2 text-sm text-ink; }
 }
+
+/* Install pop-up slides up from the bottom. */
+@keyframes tc-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { [role="dialog"] { animation: none !important; } }
