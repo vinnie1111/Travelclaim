@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     sheet = await readRunSheet(bytes.toString("base64"), type);
   } catch (e) {
     console.error("run sheet read failed", e);
-    return fail("Couldn't read that screenshot. Check it's the run sheet page and try again.", 502);
+    return fail(readError(e), 502);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(sheet.date)) return fail("Couldn't find the date on that run sheet.");
   const ext = type.split("/")[1];
@@ -29,4 +29,15 @@ export async function POST(req: Request) {
   try { added = await fillMissingRoutes(ctx, sheet.jobs); }
   catch (e) { console.error("auto estimate failed", e); }
   return Response.json({ sheet, added, screenshotPath: up.error ? null : screenshotPath, existing: same?.length ?? 0 });
+}
+
+/** Plain-English reason the screenshot couldn't be read. */
+function readError(e: unknown) {
+  const status = (e as { status?: number })?.status;
+  const msg = String((e as Error)?.message ?? "");
+  if (status === 401 || status === 403) return "The app's Claude key isn't working. Tell Vinnie: check ANTHROPIC_API_KEY in Vercel.";
+  if (/credit balance|billing|spend limit/i.test(msg)) return "The app has run out of Claude credit. Tell Vinnie to top up at console.anthropic.com.";
+  if (status === 429 || status === 529 || (status ?? 0) >= 500) return "Claude is busy right now. Wait a minute and try again.";
+  if (/image|media|dimension|too large/i.test(msg)) return "That picture couldn't be read. Take a normal screenshot of the run sheet page and try again.";
+  return "Couldn't read that screenshot. Check it's the run sheet page with all jobs showing, and try again.";
 }

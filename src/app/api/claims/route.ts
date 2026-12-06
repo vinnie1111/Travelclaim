@@ -16,7 +16,6 @@ export async function POST(req: Request) {
   const claim = computeClaim(body.jobs, { suburb: profile.yard_suburb, address: profile.yard_address }, routes, company.rules);
   if (!claim.legs.length) return fail("Every job is a rectification, so there is no travel claim for this day.");
   if (claim.missing.length) return fail("Some legs have no route time yet.");
-  if (claim.tooManyLegs) return fail(`More than ${company.rules.maxLegsPerForm} legs won't fit on one form.`);
 
   const sig = await supabase.storage.from("signatures").download(profile.signature_path!);
   const pdf = await buildClaimPdf({
