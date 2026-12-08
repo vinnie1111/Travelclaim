@@ -35,7 +35,9 @@ export default function ProfileForm({ profile, signatureUrl, companyEmail }: { p
     full_name: profile.full_name, form_name: profile.form_name, contractor_company: profile.contractor_company,
     sales_manager: profile.sales_manager, yard_address: profile.yard_address, yard_suburb: profile.yard_suburb,
   });
-  const hasSendTo = "send_to" in profile; // false until supabase/fix-08-send-to.sql has been run
+  // Only asked when the company hasn't set one address for everyone on Team (or they already chose their own).
+  // Also false until supabase/fix-08-send-to.sql has been run.
+  const hasSendTo = "send_to" in profile && (!companyEmail || !!profile.send_to);
   const [sendTo, setSendTo] = useState(profile.send_to ?? "");
   const [sig, setSig] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(signatureUrl);

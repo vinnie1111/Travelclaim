@@ -9,7 +9,7 @@ export default function ClaimsEmailCard({ current }: { current: string }) {
     <section className="card space-y-4 p-5 sm:p-6">
       <div>
         <h2 className="subtitle">Where claims are sent</h2>
-        <p className="muted mt-1">When anyone in your team taps Send, the claim is emailed here, with a copy to them. They can set a different address on their Profile.</p>
+        <p className="muted mt-1">Set it once for the whole team. When anyone taps Send, their claim is emailed here with a copy to them. Nobody has to pick Mail or type the address.</p>
       </div>
       <form action={action} className="space-y-4">
         <div>
