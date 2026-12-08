@@ -12,8 +12,8 @@ export const looksLikeEmail = (s: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<
 
 export interface Mail {
   to: string; cc?: string; replyTo?: string; fromName?: string;
-  subject: string; text: string;
-  attachments: { filename: string; content: Uint8Array }[];
+  subject: string; text: string; html?: string;
+  attachments?: { filename: string; content: Uint8Array }[];
 }
 
 /** Sends one email. Returns an error message in plain words, or null when it went. */
@@ -28,8 +28,8 @@ export async function sendMail(m: Mail): Promise<string | null> {
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
       from, to: [m.to], cc: m.cc && m.cc.toLowerCase() !== m.to.toLowerCase() ? [m.cc] : undefined,
-      reply_to: m.replyTo, subject: m.subject, text: m.text,
-      attachments: m.attachments.map(a => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })),
+      reply_to: m.replyTo, subject: m.subject, text: m.text, html: m.html,
+      attachments: m.attachments?.map(a => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })),
     }),
   }).catch(() => null);
   if (!res) return "Couldn't reach the email service. Try again in a minute.";

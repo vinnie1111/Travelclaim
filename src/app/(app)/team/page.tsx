@@ -8,6 +8,8 @@ import JoinLinkCard from "./JoinLinkCard";
 import ApproveButtons from "./ApproveButtons";
 import ClaimsEmailCard from "./ClaimsEmailCard";
 import QueryDecide from "./QueryDecide";
+import NotifyCard from "./NotifyCard";
+import { emailReady } from "@/lib/email";
 import { DEFAULT_RULES, dollars, queryExtra, type Rules } from "@/lib/engine";
 
 interface Person { id: string; name: string; email: string; role: string; pending: boolean; you: boolean }
@@ -20,6 +22,7 @@ export default async function Team() {
   let people: Person[] = [];
   let waiting: Person[] = [];
   let problem = "";
+  let notifyOn = user.user_metadata.notify_requests !== false;
   if (!admin) problem = "Invites need one setting in Vercel: SUPABASE_SECRET_KEY (your Supabase secret key). Add it, then Redeploy.";
   else {
     const [{ data: rows, error }, { data: list }] = await Promise.all([
@@ -29,6 +32,9 @@ export default async function Team() {
     if (error) problem = "The database needs a one-off update: run supabase/fix-04-team-invites.sql in Supabase > SQL Editor.";
     else {
       const byId = new Map((list?.users ?? []).map(u => [u.id, u]));
+      // Fresh from the login record (the sign-in cookie can lag behind a change of the switch).
+      const me = byId.get(user.id);
+      if (me) notifyOn = me.user_metadata?.notify_requests !== false;
       const toPerson = (r: { id: string; full_name: string; role: string }) => {
         const u = byId.get(r.id);
         return {
@@ -127,6 +133,8 @@ export default async function Team() {
       {"claims_email" in company
         ? <ClaimsEmailCard current={company.claims_email ?? ""} />
         : <p className="note">To email claims automatically, run <code>supabase/fix-08-send-to.sql</code> once in Supabase &gt; SQL Editor.</p>}
+
+      {admin && <NotifyCard on={notifyOn} email={user.email} ready={emailReady()} />}
 
       {people.length > 0 && (
         <section className="space-y-3">
