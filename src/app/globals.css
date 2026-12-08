@@ -17,6 +17,8 @@
   body { @apply bg-canvas text-ink antialiased; font-size: 16px; line-height: 1.5; letter-spacing: -0.006em; }
   /* Headings: Archivo, tight but not cramped. Utilities (e.g. .title) can override these. */
   h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }
+  /* Taps register straight away (no double-tap-zoom wait). */
+  a, button, input, label, select, textarea, summary { touch-action: manipulation; }
   ::selection { background: rgba(45,108,223,.18); }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 }
@@ -37,7 +39,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-i
   .money { @apply font-display font-bold tracking-[-0.02em] tabular-nums; }
   .back { @apply inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition hover:text-accent; }
 
-  .card { @apply rounded-3xl border border-white/90 bg-white/90 shadow-[0_1px_0_#fff_inset,0_1px_2px_rgba(15,21,36,0.04),0_24px_48px_-32px_rgba(15,21,36,0.28)] backdrop-blur-md; }
+  .card { @apply rounded-3xl border border-white/90 bg-white shadow-[0_1px_0_#fff_inset,0_1px_2px_rgba(15,21,36,0.04),0_24px_48px_-32px_rgba(15,21,36,0.28)]; }
+  /* Cards are solid white, not frosted: a blur behind every card makes iPhones redraw it on each scroll and tap. */
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(15,21,36,0.05)] transition duration-150 hover:border-[#cfd6e3] hover:bg-[#f8f9fb] active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
   .btn-primary { @apply border-accent bg-accent text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_20px_-10px_rgba(45,108,223,0.8)] hover:border-[#245bc0] hover:bg-[#245bc0]; }
   .btn-sm { @apply min-h-9 px-3.5 text-sm; }
@@ -47,9 +50,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-i
   .input { @apply min-h-12 w-full rounded-2xl border border-line bg-white px-4 py-2.5 text-base shadow-[0_1px_2px_rgba(15,21,36,0.04)_inset] transition outline-none placeholder:text-ink-soft/45 focus:border-accent focus:ring-4 focus:ring-accent/15; }
   .muted { @apply text-sm leading-relaxed text-ink-soft; }
   .error { @apply rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700; }
+  .skeleton { @apply rounded-lg bg-[#e6eaf1]; animation: tc-pulse 1.2s ease-in-out infinite; }
   .note { @apply rounded-2xl border border-accent/10 bg-accent-soft px-4 py-3 text-sm leading-relaxed text-ink; }
 }
 
 /* Install pop-up slides up from the bottom. */
 @keyframes tc-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { [role="dialog"] { animation: none !important; } }
+@keyframes tc-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { [role="dialog"], .skeleton { animation: none !important; } }

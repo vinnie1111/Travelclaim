@@ -34,15 +34,19 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
     if (withPaid) q = paidView ? q.not("paid_at", "is", null) : q.is("paid_at", null);
     return q.order("work_date", { ascending: false }).range(from, from + PER_PAGE - 1);
   };
-  let res = await query(true);
+  const monthKey = new Date().toISOString().slice(0, 7);
+  // The list and this month's total are fetched at the same time.
+  const [first, { data: month }] = await Promise.all([
+    query(true),
+    supabase.from("claims").select("amount_cents").eq("user_id", user.id).gte("work_date", monthKey + "-01"),
+  ]);
+  let res = first;
   const needsSetup = !!res.error && /paid_at/.test(res.error.message);
   if (needsSetup) res = await query(false);
   const list = (needsSetup && paidView ? [] : (res.data ?? [])) as unknown as Row[];
   const count = needsSetup && paidView ? 0 : (res.count ?? 0);
   const pages = Math.max(1, Math.ceil(count / PER_PAGE));
 
-  const monthKey = new Date().toISOString().slice(0, 7);
-  const { data: month } = await supabase.from("claims").select("amount_cents").eq("user_id", user.id).gte("work_date", monthKey + "-01");
   const thisMonth = (month ?? []).reduce((s, c) => s + c.amount_cents, 0);
   const pageTotal = list.reduce((s, c) => s + c.amount_cents, 0);
   const oldest = list[list.length - 1]?.work_date, newest = list[0]?.work_date;
@@ -72,7 +76,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           New claim
         </Link>
       </div>
-      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white/80 bg-white/45 p-1 backdrop-blur-md">
+      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white/80 bg-white/60 p-1">
         <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>

@@ -22,7 +22,7 @@ export function DeleteClaim({ id, label, compact = false, after }: { id: string;
     start(async () => {
       const r = await deleteClaim(id);
       if (r.error) { alert(r.error); setAsking(false); return; }
-      if (after) router.replace(after); else router.refresh();
+      if (after) router.replace(after);
     });
   }
 
@@ -49,14 +49,13 @@ export function DeleteClaim({ id, label, compact = false, after }: { id: string;
 export function DeleteAll({ ids, total }: { ids: string[]; total: string }) {
   const [asking, setAsking] = useState(false);
   const [busy, start] = useTransition();
-  const router = useRouter();
   const n = ids.length, what = n === 1 ? "this claim" : `all ${n} claims on this page`;
 
   function remove() {
     start(async () => {
       const r = await deleteClaims(ids);
       setAsking(false);
-      if (r.error) alert(r.error); else router.refresh();
+      if (r.error) alert(r.error);
     });
   }
 
@@ -79,12 +78,11 @@ export function DeleteAll({ ids, total }: { ids: string[]; total: string }) {
 /** "Mark as paid" / "Move back to unpaid", for one claim or a whole page. Asks first when it's more than one. */
 export function PaidButton({ ids, paid, label, primary = false, small = false, confirmText }: { ids: string[]; paid: boolean; label: string; primary?: boolean; small?: boolean; confirmText?: string }) {
   const [busy, start] = useTransition();
-  const router = useRouter();
   function go() {
     if (confirmText && !confirm(confirmText)) return;
     start(async () => {
       const r = await setPaid(ids, paid);
-      if (r.error) alert(r.error); else router.refresh();
+      if (r.error) alert(r.error);
     });
   }
   return (

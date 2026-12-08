@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "./supabase/server";
 import { DEFAULT_RULES, type Route, type Rules } from "./engine";
@@ -14,28 +15,47 @@ export interface Company { id: string; slug: string; name: string; rules: Rules;
 export const profileComplete = (p: Profile) =>
   !!(p.full_name && p.form_name && p.contractor_company && p.yard_suburb && p.signature_path);
 
-/** Everything a signed-in page needs. Sends signed-out visitors to /login. */
-export async function getContext() {
+/** The user id inside the login cookie. Not trusted on its own: the database checks the token on every query. */
+async function cookieUserId(supabase: Awaited<ReturnType<typeof supabaseServer>>) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return null;
+  try { return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub as string; } catch { return null; }
+}
+
+type ProfileRow = Profile & { company: Company | null };
+
+/**
+ * Everything a signed-in page needs. Sends signed-out visitors to /login.
+ * Speed: the login check and the profile + company lookup run at the same time (one trip to
+ * Supabase instead of four), and cache() shares the answer between the layout and the page.
+ */
+export const getContext = cache(async () => {
   const supabase = await supabaseServer();
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) redirect("/login");
-  // Opened an invite link but never chose a password: finish that first.
-  if (u.user.invited_at && !u.user.user_metadata?.password_set) redirect("/set-password?new=1");
-  const first = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
-  let profile = first.data;
+  const id = await cookieUserId(supabase);
+  if (!id) redirect("/login");
+  const profileQuery = () => supabase.from("profiles").select("*, company:companies(*)").eq("id", id).maybeSingle<ProfileRow>();
+  const [{ data: c }, first] = await Promise.all([supabase.auth.getClaims(), profileQuery()]);
+  const claims = c?.claims;
+  if (!claims || claims.sub !== id) redirect("/login");
+  const user = { id, email: (claims.email as string | undefined) ?? "", user_metadata: (claims.user_metadata ?? {}) as Record<string, unknown> };
+  // Signed in with an invite (or new-password) link but never chose a password: finish that first.
+  const viaInvite = (claims.amr as { method: string }[] | undefined)?.some(a => a.method === "invite" || a.method === "recovery");
+  if (viaInvite && !user.user_metadata.password_set) redirect("/set-password?new=1");
+  let row = first.data;
   if (first.error) redirect("/problem?code=no-tables");
-  if (!profile) {
+  if (!row) {
     // Login was added before the database setup ran: create the missing profile.
     await supabase.rpc("ensure_profile");
-    ({ data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>());
-    if (!profile) redirect("/problem?code=no-profile");
+    ({ data: row } = await profileQuery());
+    if (!row) redirect("/problem?code=no-profile");
   }
-  if (profile.status === "pending") redirect("/pending");
-  const { data: company } = await supabase.from("companies").select("*").eq("id", profile.company_id).maybeSingle<Company>();
+  if (row.status === "pending") redirect("/pending");
+  const { company, ...profile } = row;
   if (!company) redirect("/problem?code=no-company");
   company.rules = { ...DEFAULT_RULES, ...company.rules };
-  return { supabase, user: u.user, profile, company };
-}
+  return { supabase, user, profile: profile as Profile, company };
+});
 
 export async function getRoutes(supabase: Awaited<ReturnType<typeof supabaseServer>>, companyId: string) {
   const { data } = await supabase.from("routes").select("*").eq("company_id", companyId).order("from_place");
@@ -48,15 +68,16 @@ export async function getRoutes(supabase: Awaited<ReturnType<typeof supabaseServ
 /** Same as getContext for API routes: returns null instead of redirecting. */
 export async function apiContext() {
   const supabase = await supabaseServer();
-  const { data: u } = await supabase.auth.getUser();
-  if (!u.user) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
-  const { data: company } = profile
-    ? await supabase.from("companies").select("*").eq("id", profile.company_id).single<Company>()
-    : { data: null };
-  if (!profile || !company) return null;
+  const id = await cookieUserId(supabase);
+  if (!id) return null;
+  const [{ data: c }, { data: row }] = await Promise.all([
+    supabase.auth.getClaims(),
+    supabase.from("profiles").select("*, company:companies(*)").eq("id", id).maybeSingle<ProfileRow>(),
+  ]);
+  if (!c?.claims || c.claims.sub !== id || !row?.company) return null;
+  const { company, ...profile } = row;
   company.rules = { ...DEFAULT_RULES, ...company.rules };
-  return { supabase, user: u.user, profile, company };
+  return { supabase, user: { id, email: (c.claims.email as string | undefined) ?? "" }, profile: profile as Profile, company };
 }
 
 export const fail = (message: string, status = 400) => Response.json({ error: message }, { status });
