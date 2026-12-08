@@ -103,6 +103,10 @@ grant select, insert, update, delete on public.routes to authenticated;
 grant select, insert, delete on public.claims to authenticated;
 grant update (paid_at) on public.claims to authenticated;  -- only the paid date can change
 grant execute on function public.my_company(), public.is_admin(), public.ensure_profile() to authenticated;
+-- The server (secret key) runs the Team page: it lists a company's people and files invites into it.
+grant usage on schema public to service_role;
+grant select on public.companies to service_role;
+grant select, update on public.profiles to service_role;
 
 -- ---------------------------------------------------------------- row level security
 alter table public.companies enable row level security;

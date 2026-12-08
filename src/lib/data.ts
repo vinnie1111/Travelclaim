@@ -18,6 +18,8 @@ export async function getContext() {
   const supabase = await supabaseServer();
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) redirect("/login");
+  // Opened an invite link but never chose a password: finish that first.
+  if (u.user.invited_at && !u.user.user_metadata?.password_set) redirect("/set-password?new=1");
   const first = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>();
   let profile = first.data;
   if (first.error) redirect("/problem?code=no-tables");

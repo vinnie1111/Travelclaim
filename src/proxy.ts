@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
-  const isPublic = path === "/login" || path === "/problem" || path.startsWith("/welcome") || path.startsWith("/demo") || path.startsWith("/how-to") || path.startsWith("/api/");
+  const isPublic = path === "/login" || path === "/problem" || path === "/set-password" || path.startsWith("/auth/") || path.startsWith("/welcome") || path.startsWith("/demo") || path.startsWith("/how-to") || path.startsWith("/api/");
   if (!signedIn && !isPublic) {
     // Signed-out visitors to the front page see the welcome page; anywhere else goes to sign in.
     return NextResponse.redirect(new URL(path === "/" ? "/welcome" : "/login", request.url));
