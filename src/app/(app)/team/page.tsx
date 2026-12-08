@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/data";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { cancelInvite } from "./actions";
+import { cancelInvite, approve, reject, newJoinLink, joinLinkFor } from "./actions";
 import InviteForm from "./InviteForm";
 import PersonActions from "./PersonActions";
+import JoinLinkCard from "./JoinLinkCard";
+import ApproveButtons from "./ApproveButtons";
 
 interface Person { id: string; name: string; email: string; role: string; pending: boolean; you: boolean }
 
@@ -13,33 +15,68 @@ export default async function Team() {
   const admin = supabaseAdmin();
 
   let people: Person[] = [];
+  let waiting: Person[] = [];
   let problem = "";
   if (!admin) problem = "Invites need one setting in Vercel: SUPABASE_SECRET_KEY (your Supabase secret key). Add it, then Redeploy.";
   else {
-    const { data: rows, error } = await admin.from("profiles").select("id, full_name, role").eq("company_id", company.id);
+    const { data: rows, error } = await admin.from("profiles").select("*").eq("company_id", company.id);
     if (error) problem = "The database needs a one-off update: run supabase/fix-04-team-invites.sql in Supabase > SQL Editor.";
     else {
       const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
       const byId = new Map((list?.users ?? []).map(u => [u.id, u]));
-      people = (rows ?? []).map(r => {
+      const toPerson = (r: { id: string; full_name: string; role: string }) => {
         const u = byId.get(r.id);
         return {
           id: r.id, name: r.full_name || "", email: u?.email ?? "", role: r.role,
           pending: !!u?.invited_at && !u?.user_metadata?.password_set, you: r.id === user.id,
         };
-      }).sort((a, b) => Number(b.you) - Number(a.you) || Number(b.pending) - Number(a.pending) || (a.name || a.email).localeCompare(b.name || b.email));
+      };
+      waiting = (rows ?? []).filter(r => r.status === "pending").map(toPerson);
+      people = (rows ?? []).filter(r => r.status !== "pending").map(toPerson).sort((a, b) => Number(b.you) - Number(a.you) || Number(b.pending) - Number(a.pending) || (a.name || a.email).localeCompare(b.name || b.email));
     }
   }
   const pending = people.filter(p => p.pending).length;
+  const joinLink = company.join_code ? await joinLinkFor(company.join_code) : null;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="title">Team</h1>
-        <p className="muted mt-1.5">Invite subbies to {company.name}. They get a link, choose their own password, and only see their own claims.</p>
+        <p className="muted mt-1.5">Bring subbies into {company.name}. They choose their own password and only see their own claims.</p>
       </div>
 
-      {problem ? <p className="error">{problem}</p> : <InviteForm />}
+      {waiting.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="subtitle">Waiting for approval</h2>
+            <p className="eyebrow text-amber-700">{waiting.length} new</p>
+          </div>
+          <ul className="card divide-y divide-line ring-2 ring-amber-200/70">
+            {waiting.map(p => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-3 p-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-50 font-display text-[15px] font-bold text-amber-700" aria-hidden="true">
+                  {(p.name || p.email || "?").charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{p.name || p.email}</p>
+                  <p className="truncate text-sm text-ink-soft">{p.email}</p>
+                </div>
+                <ApproveButtons id={p.id} name={p.name || p.email} approve={approve} reject={reject} />
+              </li>
+            ))}
+          </ul>
+          <p className="muted">Joined with your join link. Approve the people you know. Reject deletes their login.</p>
+        </section>
+      )}
+
+      {problem ? <p className="error">{problem}</p> : (
+        <>
+          {joinLink
+            ? <JoinLinkCard link={joinLink} company={company.name} renew={newJoinLink} />
+            : <p className="note">For a shared join link, run <code>supabase/fix-05-join-link.sql</code> once in Supabase &gt; SQL Editor.</p>}
+          <InviteForm />
+        </>
+      )}
 
       {people.length > 0 && (
         <section className="space-y-3">

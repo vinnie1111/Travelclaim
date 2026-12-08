@@ -2,9 +2,17 @@ import Link from "next/link";
 import { getContext } from "@/lib/data";
 import NavLinks from "@/components/NavLinks";
 import InstallTip from "@/components/InstallTip";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, company } = await getContext();
+  // Admins see a dot on Team when someone joined with the join link and is waiting.
+  let waiting = 0;
+  const admin = profile.role === "admin" ? supabaseAdmin() : null;
+  if (admin) {
+    const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", "pending");
+    waiting = count ?? 0;
+  }
   return (
     <>
       <header className="sticky top-3 z-10 px-3">
@@ -13,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 22l6-12 5 7 7-10" stroke="#2d6cdf" strokeWidth="3.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
           <span className="font-display ml-1.5 hidden text-[15px] font-bold tracking-[-0.02em] sm:inline">Travel<span className="text-accent">Claim</span></span>
-          <NavLinks admin={profile.role === "admin"} />
+          <NavLinks admin={profile.role === "admin"} waiting={waiting} />
         </div>
         <p className="sr-only">{company.name}</p>
       </header>

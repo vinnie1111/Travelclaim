@@ -7,8 +7,9 @@ export interface Profile {
   id: string; company_id: string; role: "contractor" | "admin";
   full_name: string; form_name: string; contractor_company: string; sales_manager: string;
   yard_address: string; yard_suburb: string; signature_path: string | null;
+  status?: "active" | "pending"; // pending = joined with the shared link, waiting for an admin
 }
-export interface Company { id: string; slug: string; name: string; rules: Rules }
+export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null }
 
 export const profileComplete = (p: Profile) =>
   !!(p.full_name && p.form_name && p.contractor_company && p.yard_suburb && p.signature_path);
@@ -29,6 +30,7 @@ export async function getContext() {
     ({ data: profile } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle<Profile>());
     if (!profile) redirect("/problem?code=no-profile");
   }
+  if (profile.status === "pending") redirect("/pending");
   const { data: company } = await supabase.from("companies").select("*").eq("id", profile.company_id).maybeSingle<Company>();
   if (!company) redirect("/problem?code=no-company");
   company.rules = { ...DEFAULT_RULES, ...company.rules };
