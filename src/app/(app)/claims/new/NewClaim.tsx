@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { computeClaim, type Route, type Rules, type Yard } from "@/lib/engine";
+import { computeClaim, dollars, type Route, type Rules, type Yard } from "@/lib/engine";
 import Ledger from "@/components/Ledger";
 import { addSheet, joinTo, settle, type Batch, type Day } from "@/lib/join-sheets";
 
@@ -37,10 +37,22 @@ async function call(url: string, init: RequestInit) {
   return body;
 }
 
+/** One of the person's saved claims, so a day that already has one can offer "Replace the old claim". */
+export type Existing = { id: string; date: string; cents: number; sentAt: string | null; paidAt: string | null; canReplace: boolean };
+
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" });
+
+/** The saved claim this day will replace ("" = save as a new claim). Default: the newest one for that date that isn't paid. */
+function replaceTarget(day: Day, existing: Existing[]) {
+  const olds = existing.filter(e => e.date === day.date);
+  if (day.replace !== undefined && (day.replace === "" || olds.some(o => o.id === day.replace && !o.paidAt && o.canReplace))) return day.replace;
+  return olds.find(o => !o.paidAt && o.canReplace)?.id ?? "";
+}
+
 const longDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rules: Rules; yard: Yard }) {
+export default function NewClaim({ routes, rules, yard, existing = [] }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[] }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch>({ days: [], loose: [] });
   const { days, loose } = batch;
@@ -89,9 +101,9 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
       try {
         const out = await call("/api/claims", {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ date: d.date, jobs: d.jobs, screenshotPath: d.shot }),
+          body: JSON.stringify({ date: d.date, jobs: d.jobs, screenshotPath: d.shot, replaceId: replaceTarget(d, existing) || undefined }),
         });
-        update(d.id, { savedId: out.id });
+        update(d.id, { savedId: out.id, replaced: !!out.replaced });
       } catch (err) { setErrors(es => [...es, `${longDate(d.date)}: ${(err as Error).message}`]); }
     }
     setSavingAll(false);
@@ -141,7 +153,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
       ))}
 
       {days.map(d => (
-        <DayClaim key={d.id} day={d} multi={days.length > 1} routes={routes} rules={rules} yard={yard}
+        <DayClaim key={d.id} day={d} multi={days.length > 1} routes={routes} rules={rules} yard={yard} existing={existing}
           onChange={patch => update(d.id, patch)} onRemove={() => setDays(ds => ds.filter(x => x.id !== d.id))} />
       ))}
 
@@ -158,8 +170,8 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
   );
 }
 
-function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
-  day: Day; multi: boolean; routes: Route[]; rules: Rules; yard: Yard;
+function DayClaim({ day, multi, routes, rules, yard, existing, onChange, onRemove }: {
+  day: Day; multi: boolean; routes: Route[]; rules: Rules; yard: Yard; existing: Existing[];
   onChange: (p: Partial<Day>) => void; onRemove: () => void;
 }) {
   const router = useRouter();
@@ -169,6 +181,9 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
   const checks = claim.legs.filter(l => l.check).length;
   const today = new Date().toLocaleDateString("en-CA");
   const unread = day.jobs.filter(j => !(j.address || j.suburb).trim()).length;
+  const olds = existing.filter(e => e.date === day.date);
+  const target = replaceTarget(day, existing);
+  const old = olds.find(o => o.id === target);
 
   async function estimate() {
     setError(""); setBusy("estimating");
@@ -184,9 +199,9 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
     try {
       const out = await call("/api/claims", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ date: day.date, jobs: day.jobs, screenshotPath: day.shot }),
+        body: JSON.stringify({ date: day.date, jobs: day.jobs, screenshotPath: day.shot, replaceId: target || undefined }),
       });
-      if (multi) { onChange({ savedId: out.id }); router.refresh(); setBusy(""); }
+      if (multi) { onChange({ savedId: out.id, replaced: !!out.replaced }); router.refresh(); setBusy(""); }
       else { router.push(`/claims/${out.id}`); router.refresh(); }
     } catch (err) { setError((err as Error).message); setBusy(""); }
   }
@@ -194,7 +209,7 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
   if (day.savedId) {
     return (
       <div className="card flex items-center justify-between gap-3 p-4">
-        <span><b>{longDate(day.date)}</b> <span className="muted">· saved</span></span>
+        <span><b>{longDate(day.date)}</b> <span className="muted">· {day.replaced ? "replaced the old claim" : "saved"}</span></span>
         <Link href={`/claims/${day.savedId}`} className="btn">Open</Link>
       </div>
     );
@@ -209,7 +224,7 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
           onChange={e => e.target.value && onChange({ date: e.target.value })} />
       </label>
       {day.shots > 1 && <p className="muted">Joined from {day.shots} screenshots of this day.</p>}
-      {day.existing > 0 && <p className="note">You already have a claim for this day. Saving makes a second one.</p>}
+      {olds.length > 0 && <ReplaceChoice olds={olds} target={target} onPick={id => onChange({ replace: id })} />}
       {day.date > today && <p className="note">That date is in the future. Check the date above is the day you worked.</p>}
       {unread > 0 && <p className="note">{unread} job{unread > 1 ? "s" : ""} on the screenshot had no readable address and {unread > 1 ? "were" : "was"} left out. If that&apos;s wrong, take a clearer screenshot and try again.</p>}
       {claim.legs.length === 0 ? (
@@ -227,7 +242,7 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
         ) : (
           claim.legs.length > 0 && (
             <button className="btn btn-primary min-h-12 flex-1 text-base" onClick={save} disabled={!!busy}>
-              {busy === "saving" ? "Saving…" : multi ? "Save this day" : "Save claim and make PDF"}
+              {busy === "saving" ? "Saving…" : old ? (multi ? "Replace this day" : "Replace old claim and make PDF") : multi ? "Save this day" : "Save claim and make PDF"}
             </button>
           )
         )}
@@ -241,5 +256,42 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
         </p>
       )}
     </section>
+  );
+}
+
+/** Shown when the person already has a claim for this date: replace it (the default), or keep both. */
+function ReplaceChoice({ olds, target, onPick }: { olds: Existing[]; target: string; onPick: (id: string) => void }) {
+  const old = olds.find(o => o.id === target);
+  const paid = olds.filter(o => o.paidAt);
+  const status = (o: Existing) => (o.paidAt ? `Paid ${shortDay(o.paidAt)}` : o.sentAt ? `Sent ${shortDay(o.sentAt)}` : "Not sent yet");
+  const option = (id: string, title: string, sub: string, disabled = false) => (
+    <label key={id || "new"} className={`flex items-start gap-3 rounded-2xl px-3 py-3 transition ${disabled ? "opacity-55" : "cursor-pointer"} ${target === id && !disabled ? "bg-accent-soft" : ""}`}>
+      <input type="radio" name="replace" className="mt-1 size-4 accent-[var(--color-accent)]" checked={target === id && !disabled} disabled={disabled} onChange={() => onPick(id)} />
+      <span className="space-y-0.5">
+        <span className="block font-medium">{title}</span>
+        <span className="block text-sm text-ink-soft">{sub}</span>
+      </span>
+    </label>
+  );
+  return (
+    <fieldset className="card space-y-1 p-2">
+      <legend className="sr-only">Replace the old claim or keep both</legend>
+      <p className="px-3 pb-1 pt-2 font-semibold">You already have {olds.length > 1 ? `${olds.length} claims` : "a claim"} for this day</p>
+      {olds.map(o => option(o.id,
+        olds.length > 1 ? `Replace the ${dollars(o.cents)} claim` : "Replace the old claim",
+        o.paidAt ? `${dollars(o.cents)} · ${status(o)}. Move it back to unpaid first to replace it.`
+          : !o.canReplace ? `${dollars(o.cents)} · One database step first: run supabase/fix-09-edit-claims.sql.`
+          : `${olds.length > 1 ? "" : `${dollars(o.cents)} · `}${status(o)}. The new run sheet takes its place.`,
+        !!o.paidAt || !o.canReplace))}
+      {option("", "Save as a second claim", "Only if this is a separate run on the same day.")}
+      {old?.sentAt && (
+        <p className="note mx-1 mb-1 mt-2">
+          The old claim was already sent on {shortDay(old.sentAt)}. After replacing, tap <b>Send correction</b> and the office gets the new one marked CORRECTED.
+        </p>
+      )}
+      {!old && paid.length > 0 && (
+        <p className="note mx-1 mb-1 mt-2">Your claim for this day is already paid. Only save a second claim if this really is a separate run.</p>
+      )}
+    </fieldset>
   );
 }
