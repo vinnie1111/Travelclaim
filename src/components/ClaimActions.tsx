@@ -1,0 +1,64 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { deleteClaim, setPaid } from "@/app/(app)/claims/actions";
+
+const Trash = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+  </svg>
+);
+
+/**
+ * Delete button with a confirm step. The first tap asks "Delete this claim?" in place;
+ * only the second tap deletes. `compact` = round trash icon for the claims list.
+ */
+export function DeleteClaim({ id, label, compact = false, after }: { id: string; label: string; compact?: boolean; after?: string }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, start] = useTransition();
+  const router = useRouter();
+
+  function remove() {
+    start(async () => {
+      const r = await deleteClaim(id);
+      if (r.error) { alert(r.error); setAsking(false); return; }
+      if (after) router.replace(after); else router.refresh();
+    });
+  }
+
+  if (asking) return (
+    <div role="alertdialog" aria-label={`Delete claim for ${label}?`} className={`flex items-center gap-2 ${compact ? "basis-full justify-end" : ""}`}>
+      <span className={`text-sm font-medium text-red-700 ${compact ? "mr-auto" : ""}`}>{compact ? "Delete this claim? It can't be undone." : "Delete?"}</span>
+      <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn min-h-10 px-3">Cancel</button>
+      <button type="button" onClick={remove} disabled={busy} className="btn min-h-10 border-red-600 bg-red-600 px-3 text-white hover:bg-red-700">
+        {busy ? "Deleting…" : "Delete"}
+      </button>
+    </div>
+  );
+  return compact ? (
+    <button type="button" onClick={() => setAsking(true)} aria-label={`Delete claim for ${label}`} title="Delete"
+      className="btn min-h-10 w-10 px-0 text-ink-soft hover:border-red-200 hover:bg-red-50 hover:text-red-700">
+      <Trash />
+    </button>
+  ) : (
+    <button type="button" onClick={() => setAsking(true)} className="btn btn-danger">Delete</button>
+  );
+}
+
+/** "Mark as paid" / "Move back to unpaid", for one claim or a whole page. Asks first when it's more than one. */
+export function PaidButton({ ids, paid, label, primary = false, confirmText }: { ids: string[]; paid: boolean; label: string; primary?: boolean; confirmText?: string }) {
+  const [busy, start] = useTransition();
+  const router = useRouter();
+  function go() {
+    if (confirmText && !confirm(confirmText)) return;
+    start(async () => {
+      const r = await setPaid(ids, paid);
+      if (r.error) alert(r.error); else router.refresh();
+    });
+  }
+  return (
+    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} px-4`}>
+      {busy ? "Saving…" : label}
+    </button>
+  );
+}
