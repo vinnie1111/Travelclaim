@@ -24,6 +24,7 @@ export async function POST(req: Request) {
   const claim = computeClaim(body.jobs, { suburb: profile.yard_suburb, address: profile.yard_address }, routes, company.rules);
   if (!claim.legs.length) return fail("Every job is a rectification, so there is no travel claim for this day.");
   if (claim.missing.length) return fail("Some legs have no route time yet.");
+  if (claim.legs.some(l => l.check)) return fail("A leg is still borrowing another street's time. Tap Work out first.");
 
   const sig = await supabase.storage.from("signatures").download(profile.signature_path!);
   const pdf = await buildClaimPdf({

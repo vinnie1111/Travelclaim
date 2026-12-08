@@ -51,7 +51,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
   const [savingAll, setSavingAll] = useState(false);
 
   const update = (id: number, patch: Partial<Day>) => setDays(ds => ds.map(d => (d.id === id ? { ...d, ...patch } : d)));
-  const ready = (d: Day) => { const c = computeClaim(d.jobs, yard, routes, rules); return c.legs.length > 0 && !c.missing.length; };
+  const ready = (d: Day) => { const c = computeClaim(d.jobs, yard, routes, rules); return c.legs.length > 0 && !c.missing.length && !c.legs.some(l => l.check); };
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])];
@@ -166,6 +166,7 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
   const [busy, setBusy] = useState<"" | "estimating" | "saving">("");
   const [error, setError] = useState("");
   const claim = useMemo(() => computeClaim(day.jobs, yard, routes, rules), [day.jobs, yard, routes, rules]);
+  const checks = claim.legs.filter(l => l.check).length;
   const today = new Date().toLocaleDateString("en-CA");
   const unread = day.jobs.filter(j => !(j.address || j.suburb).trim()).length;
 
@@ -219,9 +220,9 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
       {claim.tooManyLegs && <p className="note">This day has more than {rules.maxLegsPerForm} legs, so the claim goes onto {Math.ceil(claim.legs.length / rules.maxLegsPerForm)} copies of the form (one PDF).</p>}
       {error && <p className="error">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        {claim.missing.length > 0 ? (
+        {claim.missing.length > 0 || checks > 0 ? (
           <button className="btn btn-primary min-h-12 flex-1 text-base" onClick={estimate} disabled={!!busy}>
-            {busy === "estimating" ? "Working out times…" : `Work out ${claim.missing.length} new leg${claim.missing.length > 1 ? "s" : ""}`}
+            {busy === "estimating" ? "Working out times…" : `Work out ${claim.missing.length + checks} leg${claim.missing.length + checks > 1 ? "s" : ""}`}
           </button>
         ) : (
           claim.legs.length > 0 && (
@@ -233,10 +234,10 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
         <button className="btn min-h-12" onClick={onRemove} disabled={!!busy}>{multi ? "Remove" : "Start again"}</button>
       </div>
       {claim.missing.length > 0 && <p className="muted">Couldn&apos;t work out these legs automatically. Tap the button to try again.</p>}
-      {!claim.missing.length && claim.legs.some(l => l.check) && (
+      {!claim.missing.length && checks > 0 && (
         <p className="note">
-          A leg marked &ldquo;check&rdquo; couldn&apos;t be worked out for this exact street, so it uses another street&apos;s time in the same suburb.{" "}
-          <button className="font-semibold underline" onClick={estimate} disabled={!!busy}>{busy === "estimating" ? "Working it out…" : "Work it out now"}</button>
+          A leg marked &ldquo;check&rdquo; couldn&apos;t be worked out for this exact street yet, so it&apos;s borrowing another street&apos;s time.
+          Tap &ldquo;Work out&rdquo; to get the real time before saving.
         </p>
       )}
     </section>
