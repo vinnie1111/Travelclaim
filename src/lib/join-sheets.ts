@@ -1,7 +1,9 @@
 import type { Job } from "./engine";
 
 /** One work day, built from one or more screenshots with the same date. */
-export type Day = { id: number; date: string; jobs: Job[]; shot: string | null; existing: number; shots: number; savedId?: string };
+export type Day = { id: number; date: string; jobs: Job[]; shot: string | null; existing: number; shots: number; savedId?: string;
+  /** Which saved claim for this date the upload replaces: an id, "" = save as a second claim, unset = the page's default. */
+  replace?: string; replaced?: boolean };
 /** A screenshot with no date on it (e.g. the bottom half of a long run sheet), waiting to be joined to a day. */
 export type Loose = { id: number; jobs: Job[]; shots: number };
 export type Batch = { days: Day[]; loose: Loose[] };
