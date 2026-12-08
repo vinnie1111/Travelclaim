@@ -49,7 +49,10 @@ export default function SetPassword() {
     const agreed = isNew ? { terms_accepted_at: new Date().toISOString(), terms_version: LEGAL_VERSION } : {};
     const { error } = await supabase.auth.updateUser({ password, data: { password_set: true, ...agreed } });
     // The database stamps the time itself. Ignored if supabase/fix-06-terms.sql hasn't been run yet.
-    if (!error && isNew) await supabase.rpc("accept_terms", { version: LEGAL_VERSION });
+    if (!error && isNew) {
+      await supabase.rpc("accept_terms", { version: LEGAL_VERSION });
+      await supabase.auth.refreshSession(); // so the login cookie carries the agreement straight away
+    }
     setBusy(false);
     if (error) return setError(/same|different/i.test(error.message) ? "That's your old password. Pick a new one." : /weak|short|characters/i.test(error.message) ? "That password is too easy to guess. Try a longer one." : "Couldn't save your password. Try again.");
     router.replace(isNew ? "/profile" : "/");

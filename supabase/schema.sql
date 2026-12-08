@@ -37,7 +37,7 @@ create table public.routes (
   peak_mins int not null check (peak_mins > 0),  -- peak-traffic minutes BEFORE the time factor
   two_way boolean not null default false,
   source text not null default 'saved' check (source in ('reference', 'saved', 'estimated')),
-  created_by uuid references auth.users,
+  created_by uuid references auth.users on delete set null,
   created_at timestamptz not null default now()
 );
 create unique index routes_pair on public.routes (company_id, lower(from_place), lower(to_place));

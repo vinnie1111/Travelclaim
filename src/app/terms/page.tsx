@@ -42,7 +42,7 @@ export default function Terms() {
       <p>Don&apos;t misuse the app: no fake or altered run sheets, no false claims, no trying to see other people&apos;s information, and no trying to break, overload or copy the app.</p>
 
       <h2>10. Removing access</h2>
-      <p>Your company&apos;s team admin, or we, can suspend or remove your login at any time, for example if you stop working with the company, break these terms or the trial ends. You can stop using the app at any time and ask us to delete your information.</p>
+      <p>Your company&apos;s team admin, or we, can suspend or remove your login at any time, for example if you stop working with the company, break these terms or the trial ends. You can stop using the app at any time and delete your account on your Profile page, or ask us to delete your information.</p>
 
       <h2>11. Changes and downtime</h2>
       <p>TravelClaim is currently in a trial. We may change, pause or stop the app, or change these terms. We&apos;ll show the new date at the top when we do, and tell you in the app about big changes. The app may sometimes be unavailable, so keep your run sheets until your claim is sent.</p>

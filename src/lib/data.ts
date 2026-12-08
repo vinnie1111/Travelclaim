@@ -9,6 +9,7 @@ export interface Profile {
   full_name: string; form_name: string; contractor_company: string; sales_manager: string;
   yard_address: string; yard_suburb: string; signature_path: string | null;
   status?: "active" | "pending"; // pending = joined with the shared link, waiting for an admin
+  terms_accepted_at?: string | null; // after supabase/fix-06-terms.sql
 }
 export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null }
 
@@ -51,6 +52,8 @@ export const getContext = cache(async () => {
     if (!row) redirect("/problem?code=no-profile");
   }
   if (row.status === "pending") redirect("/pending");
+  // Logins made before the Terms existed agree once, at their next visit.
+  if (!row.terms_accepted_at && !user.user_metadata.terms_accepted_at) redirect("/accept-terms");
   const { company, ...profile } = row;
   if (!company) redirect("/problem?code=no-company");
   company.rules = { ...DEFAULT_RULES, ...company.rules };

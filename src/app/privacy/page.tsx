@@ -66,13 +66,13 @@ export default function Privacy() {
       <p>If TravelClaim, or the running of it for your company, is sold or handed over to another business (for example, the company you work with), your information may be transferred to that business so the service can keep running. They will have to look after it in line with this policy, and we will let you know before it happens.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have a login, so you have your claim history. If you or your company admin remove your login, or you ask us to delete your information, we delete your details, signature, job details and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
+      <p>We keep your information while you have a login, so you have your claim history. If you use <b>Delete my account</b> on your Profile page, your login, details, signature, job details, claims and claim forms are deleted straight away. If your company admin removes your login, or you ask us to delete your information, we delete your details, signature, job details and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
 
       <h2>Keeping it safe</h2>
       <p>Your information is sent over encrypted connections and stored in private storage. Database rules mean each person only sees their own claims, and only admins see their own company&apos;s team. No system is perfectly secure, but if a data breach is likely to cause you serious harm, we will tell you and do what the law requires.</p>
 
       <h2>Seeing, fixing or deleting your information</h2>
-      <p>You can see and change most of your details yourself in the app, and delete your own claims. To get a copy of everything we hold about you, correct something, delete your login and information, or make a privacy complaint, <Contact />. We will reply within 30 days.</p>
+      <p>You can see and change most of your details yourself in the app, delete your own claims, and delete your whole account on the Profile page. To get a copy of everything we hold about you, correct something, delete your login and information, or make a privacy complaint, <Contact />. We will reply within 30 days.</p>
       <p>If you are not happy with our answer to a complaint, you can contact the Office of the Australian Information Commissioner at <a href="https://www.oaic.gov.au" target="_blank" rel="noreferrer">oaic.gov.au</a>.</p>
 
       <h2>Changes to this policy</h2>
