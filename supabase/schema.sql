@@ -58,6 +58,7 @@ create table public.claims (
   pdf_path text,                  -- in the "claims" bucket
   paid_at timestamptz,            -- set when the contractor marks it paid (moves it to Paid claims)
   sent_at timestamptz,            -- when it was last emailed with Send
+  edited_at timestamptz,          -- when it was last changed with Edit (after sent_at = needs a corrected re-send)
   created_at timestamptz not null default now()
 );
 create index claims_user_date on public.claims (user_id, work_date desc);
@@ -118,6 +119,7 @@ grant execute on function public.accept_terms(text) to authenticated;
 grant usage on schema public to service_role;
 grant select on public.companies to service_role;
 grant select, update on public.profiles to service_role;
+grant select, update on public.claims to service_role;   -- Edit claim (server only)
 
 -- ---------------------------------------------------------------- row level security
 alter table public.companies enable row level security;

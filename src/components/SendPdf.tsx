@@ -12,10 +12,13 @@ type State = "idle" | "busy" | "tap" | "ask" | "emailing" | "sent";
  * With `emailTo` (the person's usual "send claims to" address, when emailing is switched on), the first tap
  * asks "Email to accounts@...?" in place. Send emails it straight from the server, with the PDF attached and a
  * copy to the subbie. "Other" opens the share sheet as before, for the odd one-off.
+ *
+ * `sentOn` (e.g. "4 Dec") keeps a sent claim's button green, "Sent 4 Dec", so nobody sends it twice by mistake;
+ * tapping it asks before sending again. `changed` = edited since it was sent: the button becomes "Send correction".
  */
-export default function SendPdf({ url, fileName, label = "Send", primary = false, emailTo, ids, wide = false }: {
+export default function SendPdf({ url, fileName, label = "Send", primary = false, emailTo, ids, wide = false, sentOn, changed = false }: {
   url: string; fileName: string; label?: string; primary?: boolean;
-  emailTo?: string | null; ids?: string[]; wide?: boolean;
+  emailTo?: string | null; ids?: string[]; wide?: boolean; sentOn?: string | null; changed?: boolean;
 }) {
   const [state, setState] = useState<State>("idle");
   const router = useRouter();
@@ -83,20 +86,28 @@ export default function SendPdf({ url, fileName, label = "Send", primary = false
 
   if (emailTo && ids?.length && (state === "ask" || state === "emailing")) return (
     <div role="alertdialog" aria-label={`Email to ${emailTo}?`} className={`flex basis-full flex-wrap items-center justify-end gap-2 ${wide ? "col-span-2" : ""}`}>
-      <span className="mr-auto min-w-0 text-sm text-ink-soft">Email to <b className="break-all font-semibold text-ink">{emailTo}</b>?</span>
+      <span className="mr-auto min-w-0 text-sm text-ink-soft">
+        {changed && sentOn ? <>Send the corrected claim to <b className="break-all font-semibold text-ink">{emailTo}</b>? It replaces the one sent {sentOn}.</>
+          : sentOn ? <>Already sent {sentOn}. Send it again to <b className="break-all font-semibold text-ink">{emailTo}</b>?</>
+          : <>Email to <b className="break-all font-semibold text-ink">{emailTo}</b>?</>}
+      </span>
       <button type="button" onClick={() => setState("idle")} disabled={state === "emailing"} className="btn btn-sm">Cancel</button>
-      <button type="button" onClick={() => { setState("idle"); go(); }} disabled={state === "emailing"} className="btn btn-sm">Other</button>
-      <button type="button" onClick={email} disabled={state === "emailing"} className="btn btn-sm btn-primary">{state === "emailing" ? "Sending…" : "Send"}</button>
+      {!sentOn && <button type="button" onClick={() => { setState("idle"); go(); }} disabled={state === "emailing"} className="btn btn-sm">Other</button>}
+      <button type="button" onClick={email} disabled={state === "emailing"} className="btn btn-sm btn-primary">
+        {state === "emailing" ? "Sending…" : changed && sentOn ? "Send correction" : sentOn ? "Send again" : "Send"}
+      </button>
     </div>
   );
-  if (state === "sent") return (
-    <span role="status" className={`btn btn-sm pointer-events-none border-emerald-200 bg-emerald-50 text-emerald-700 ${wide ? "col-span-2 min-h-12 text-base" : ""}`}>
-      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      Sent
-    </span>
-  );
+  const tick = <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  const green = `btn border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100 ${wide ? "col-span-2 min-h-12 text-base" : "btn-sm"}`;
+  if (state === "sent") return <span role="status" className={`${green} pointer-events-none`}>{tick} Sent</span>;
 
   const tap = () => (emailTo && ids?.length && state === "idle" ? setState("ask") : go());
+  // Already sent (and not changed since): stays green so they know it's gone. Tapping asks before sending again.
+  if (emailTo && sentOn && !changed && state === "idle") return (
+    <button type="button" onClick={tap} className={green} aria-label={`Sent ${sentOn}. Tap to send again.`}>{tick} Sent {sentOn}</button>
+  );
+  if (emailTo && sentOn && changed && state === "idle") label = "Send correction";
   return (
     <button type="button" onClick={tap} disabled={state === "busy"} className={`btn ${wide ? "col-span-2 min-h-12 text-base" : "btn-sm"} ${primary || state === "tap" ? "btn-primary" : ""}`}>
       {state === "busy" ? "Preparing…" : state === "tap" ? "Tap to send" : label}

@@ -19,7 +19,7 @@ const listDate = (iso: string) => {
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" });
 
-type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null; sent_at?: string | null };
+type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null; sent_at?: string | null; edited_at?: string | null };
 
 export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string }> }) {
   const { supabase, profile, user, company } = await getContext();
@@ -32,7 +32,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
 
   // Claims waiting to be paid, or the paid ones. If the paid step hasn't been added to the database yet, show everything.
   const query = (withPaid: boolean, withSent = withPaid) => {
-    let q = supabase.from("claims").select(`id, work_date, amount_cents, result${withPaid ? ", paid_at" : ""}${withSent ? ", sent_at" : ""}`, { count: "exact" }).eq("user_id", user.id);
+    let q = supabase.from("claims").select(`id, work_date, amount_cents, result${withPaid ? ", paid_at" : ""}${withSent ? ", sent_at, edited_at" : ""}`, { count: "exact" }).eq("user_id", user.id);
     if (withPaid) q = paidView ? q.not("paid_at", "is", null) : q.is("paid_at", null);
     return q.order("work_date", { ascending: false }).range(from, from + PER_PAGE - 1);
   };
@@ -43,7 +43,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
     supabase.from("claims").select("amount_cents").eq("user_id", user.id).gte("work_date", monthKey + "-01"),
   ]);
   let res = first;
-  if (res.error && /sent_at/.test(res.error.message)) res = await query(true, false); // before supabase/fix-08-send-to.sql
+  if (res.error && /sent_at|edited_at/.test(res.error.message)) res = await query(true, false); // before fix-08 / fix-09
   const needsSetup = !!res.error && /paid_at/.test(res.error.message);
   if (needsSetup) res = await query(false);
   const list = (needsSetup && paidView ? [] : (res.data ?? [])) as unknown as Row[];
@@ -56,6 +56,9 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const d = (iso: string) => iso.split("-").reverse().join("-");
   const allName = oldest === newest ? claimFileName(oldest ?? "") : `Travel_Claims_${d(oldest ?? "")}_to_${d(newest ?? "")}.pdf`;
   const ids = list.map(c => c.id);
+  // Edited after it was sent: needs a corrected re-send. Send all only sends claims that haven't gone yet (or changed).
+  const changed = (c: Row) => !!(c.sent_at && c.edited_at && c.edited_at > c.sent_at);
+  const unsent = emailTo ? list.filter(c => !c.sent_at || changed(c)).map(c => c.id) : ids;
 
   const tab = (active: boolean) =>
     `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]" : "text-ink-soft hover:text-ink"}`;
@@ -105,13 +108,14 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                 <Link href={`/claims/${c.id}`} className="group min-w-0 flex-1">
                   <div className="text-[16px] font-semibold tracking-[-0.01em] group-hover:text-accent">{listDate(c.work_date)}</div>
                   <div className="muted mt-0.5 truncate">
-                    {c.paid_at ? `Paid ${shortDate(c.paid_at)} · ` : c.sent_at ? `Sent ${shortDate(c.sent_at)} · ` : ""}
+                    {c.paid_at ? `Paid ${shortDate(c.paid_at)} · ` : changed(c) ? <span className="font-medium text-amber-700">Edited · </span> : c.sent_at && !emailTo ? `Sent ${shortDate(c.sent_at)} · ` : ""}
                     {(c.result?.stops ?? []).map(s => s.suburb).join(" · ")}
                   </div>
                   <div className="money mt-1.5 text-[19px]">{dollars(c.amount_cents)}</div>
                 </Link>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 has-[[role=alertdialog]]:basis-full [&:has([role=alertdialog])>:not([role=alertdialog])]:hidden">
-                  <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} emailTo={emailTo} ids={[c.id]} />
+                  <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} emailTo={emailTo} ids={[c.id]}
+                    sentOn={c.sent_at ? shortDate(c.sent_at) : null} changed={changed(c)} />
                   <DeleteClaim id={c.id} label={dayName(c.work_date)} compact />
                 </div>
               </li>
@@ -126,8 +130,19 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                   <PaidButton ids={ids} paid label="Mark all paid" small
                     confirmText={`Mark ${list.length === 1 ? "this claim" : `all ${list.length} claims on this page`} as paid (${dollars(pageTotal)})? ${list.length === 1 ? "It moves" : "They move"} to Paid claims.`} />
                 )}
-                <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all as one PDF" primary emailTo={emailTo} ids={ids} />
+                {unsent.length === 0 ? (
+                  <span className="btn btn-sm pointer-events-none border-emerald-200 bg-emerald-50 text-emerald-700">
+                    <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    All sent
+                  </span>
+                ) : (
+                  <SendPdf key={unsent.join()} url={`/api/claims/export?ids=${unsent.join(",")}`} fileName={allName} primary emailTo={emailTo} ids={unsent}
+                    label={unsent.length === ids.length ? "Send all as one PDF" : `Send the ${unsent.length} not sent`} />
+                )}
               </div>
+              {unsent.length > 0 && unsent.length < ids.length && (
+                <p className="mt-2 text-right text-[13px] text-ink-soft">Claims already sent are left out, so the office doesn&apos;t get them twice.</p>
+              )}
               <div className="mt-3 flex justify-center border-t border-line/70 pt-2">
                 <DeleteAll ids={ids} total={dollars(pageTotal)} />
               </div>
