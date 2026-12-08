@@ -7,7 +7,7 @@ import { dollars } from "@/lib/engine";
 export const maxDuration = 60;
 
 const nice = (iso: string) =>
-  new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "");
 
 /**
  * Email saved claims (one, or a page as one PDF) to the person's usual "send claims to" address,
@@ -28,11 +28,11 @@ export async function POST(req: Request) {
   const p = ctx.profile, total = pdf.claims.reduce((s, c) => s + c.amount_cents, 0);
   const who = p.full_name || p.form_name; // shows as "Sam Taylor via TravelClaim"
   const one = pdf.claims.length === 1;
-  const subject = one
-    ? `Travel claim ${nice(pdf.claims[0].work_date)}, ${dollars(total)}${p.contractor_company ? ` (${p.contractor_company})` : ""}`
-    : `Travel claims ${nice(pdf.claims[0].work_date)} to ${nice(pdf.claims[pdf.claims.length - 1].work_date)}, ${dollars(total)}${p.contractor_company ? ` (${p.contractor_company})` : ""}`;
-  const lines = pdf.claims.map(c => `  ${nice(c.work_date)}   ${dollars(c.amount_cents)}`).join("\n");
-  const text = `Hi,\n\nPlease find attached my travel claim${one ? "" : "s"}.\n\n${lines}\n  ${"Total".padEnd(nice(pdf.claims[0].work_date).length)}   ${dollars(total)} (ex GST)\n\nThanks,\n${p.full_name || p.form_name}${p.contractor_company ? `\n${p.contractor_company}` : ""}\n`;
+  const co = p.contractor_company ? ` (${p.contractor_company})` : "";
+  const first = nice(pdf.claims[0].work_date), last = nice(pdf.claims[pdf.claims.length - 1].work_date);
+  const subject = one ? `Travel claim: ${first}, ${dollars(total)}${co}` : `Travel claims: ${first} to ${last}, ${dollars(total)}${co}`;
+  const lines = pdf.claims.map(c => `${nice(c.work_date)}: ${dollars(c.amount_cents)}`).join("\n");
+  const text = `Hi,\n\nPlease find attached my travel claim${one ? "" : "s"}.\n\n${lines}${one ? "" : `\nTotal: ${dollars(total)}`} (ex GST)\n\nThanks,\n${p.full_name || p.form_name}${p.contractor_company ? `\n${p.contractor_company}` : ""}\n`;
 
   const err = await sendMail({
     to, cc: ctx.user.email || undefined, replyTo: ctx.user.email || undefined, fromName: who || undefined,
