@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const pdf = await claimsPdf(ctx.supabase, ids);
   if (!pdf) return fail("Claim not found.", 404);
   const p = ctx.profile, total = pdf.claims.reduce((s, c) => s + c.amount_cents, 0);
-  const who = [p.full_name, p.contractor_company].filter(Boolean).join(", ");
+  const who = p.full_name || p.form_name; // shows as "Sam Taylor via TravelClaim"
   const one = pdf.claims.length === 1;
   const subject = one
     ? `Travel claim ${nice(pdf.claims[0].work_date)}, ${dollars(total)}${p.contractor_company ? ` (${p.contractor_company})` : ""}`
