@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 import Contact from "@/components/Contact";
-import { OPERATOR, OPERATOR_PLACE, LEGAL_UPDATED } from "@/lib/legal";
+import { OPERATOR, OPERATOR_PLACE, LEGAL_UPDATED, CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Privacy Policy · TravelClaim" };
 
@@ -10,7 +10,7 @@ export default function Privacy() {
     <LegalPage title="Privacy Policy" updated={LEGAL_UPDATED}
       intro={`TravelClaim turns your run sheet into a signed travel claim. This page explains, in plain English, what information we keep, why, where it lives and how you can have it deleted.`}>
       <h2>Who we are</h2>
-      <p>TravelClaim is run by <b>{OPERATOR}</b>, {OPERATOR_PLACE} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). We follow the Australian Privacy Principles in the <i>Privacy Act 1988</i> (Cth) in how we handle your information.</p>
+      <p>TravelClaim is run by <b>{OPERATOR}</b>, {OPERATOR_PLACE} (&ldquo;we&rdquo;, &ldquo;us&rdquo;). We follow the Australian Privacy Principles in the <i>Privacy Act 1988</i> (Cth) in how we handle your information.{CONTACT_EMAIL && <> You can reach us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</>}</p>
 
       <h2>What we collect</h2>
       <ul>
