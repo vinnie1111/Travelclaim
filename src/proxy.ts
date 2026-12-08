@@ -11,9 +11,9 @@ export async function proxy(request: NextRequest) {
       : "TravelClaim setup: NEXT_PUBLIC_SUPABASE_URL should be just the project address, like https://abcd.supabase.co (nothing after .co). Fix it in Vercel > Settings > Environment Variables, then Redeploy.";
     return new NextResponse(msg, { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
   }
-  // Plain public pages (landing, demo, how-to) need no login check: skip the trip to Supabase.
+  // Plain public pages (landing, demo, how-to, privacy, terms) need no login check: skip the trip to Supabase.
   const p0 = request.nextUrl.pathname;
-  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to")) return NextResponse.next();
+  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to") || p0 === "/privacy" || p0 === "/terms") return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
     cookies: {

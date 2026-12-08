@@ -1,4 +1,5 @@
 "use client";
+import LegalLinks from "@/components/LegalLinks";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -46,6 +47,7 @@ export default function LoginForm({ linkProblem }: { linkProblem: boolean }) {
         <button className="btn btn-primary mt-2 min-h-12 w-full text-base" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="muted mt-6 text-center">New here? <a href="/how-to" className="font-semibold text-accent">Watch the 1 min how-to video</a></p>
+      <LegalLinks className="mt-6" />
     </main>
   );
 }

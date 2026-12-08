@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getContext } from "@/lib/data";
 import NavLinks from "@/components/NavLinks";
 import InstallTip from "@/components/InstallTip";
+import LegalLinks from "@/components/LegalLinks";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavLinks admin={profile.role === "admin"} waiting={waiting} />
         </div>
       </header>
-      <main className="mx-auto max-w-2xl px-4 pt-7 pb-16">{children}</main>
+      <main className="mx-auto max-w-2xl px-4 pt-7 pb-10">{children}</main>
+      <footer className="pb-10"><LegalLinks /></footer>
       <InstallTip />
     </>
   );

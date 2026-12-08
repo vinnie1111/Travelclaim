@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { join, type JoinResult } from "./actions";
+import AgreeBox from "@/components/AgreeBox";
 
 export default function JoinForm({ code }: { code: string }) {
   const [result, action, busy] = useActionState<JoinResult, FormData>(join, null);
@@ -25,6 +26,7 @@ export default function JoinForm({ code }: { code: string }) {
         </div>
         <p className="mt-1.5 text-xs text-ink-soft">At least 8 characters.</p>
       </div>
+      <AgreeBox />
       {result?.error && <p className="error">{result.error}</p>}
       <button className="btn btn-primary mt-2 min-h-12 w-full text-base" disabled={busy}>{busy ? "Creating your login…" : "Join"}</button>
     </form>

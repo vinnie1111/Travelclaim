@@ -23,6 +23,8 @@ create table public.profiles (
   yard_address text not null default '',
   yard_suburb text not null default '',        -- e.g. Newcomb (used to match routes)
   signature_path text,                         -- in the "signatures" bucket
+  terms_accepted_at timestamptz,                -- when they ticked "I agree" (join link or invite)
+  terms_version text,                          -- which version of the Terms/Privacy they agreed to
   updated_at timestamptz not null default now()
 );
 
@@ -35,7 +37,7 @@ create table public.routes (
   peak_mins int not null check (peak_mins > 0),  -- peak-traffic minutes BEFORE the time factor
   two_way boolean not null default false,
   source text not null default 'saved' check (source in ('reference', 'saved', 'estimated')),
-  created_by uuid references auth.users,
+  created_by uuid references auth.users on delete set null,
   created_at timestamptz not null default now()
 );
 create unique index routes_pair on public.routes (company_id, lower(from_place), lower(to_place));
@@ -50,7 +52,7 @@ create table public.claims (
   result jsonb not null,          -- legs, totals and ticks from the engine
   rules jsonb not null,           -- the rules used, frozen at the time of the claim
   amount_cents int not null,
-  screenshot_path text,           -- in the "run-sheets" bucket
+  screenshot_path text,           -- no longer used: run sheet screenshots are read, then dropped (never stored)
   pdf_path text,                  -- in the "claims" bucket
   paid_at timestamptz,            -- set when the contractor marks it paid (moves it to Paid claims)
   created_at timestamptz not null default now()
@@ -104,7 +106,11 @@ grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.routes to authenticated;
 grant select, insert, delete on public.claims to authenticated;
 grant update (paid_at) on public.claims to authenticated;  -- only the paid date can change
+create or replace function public.accept_terms(version text) returns void
+language sql security definer set search_path = public as
+$$ update public.profiles set terms_accepted_at = now(), terms_version = left(version, 20) where id = auth.uid() $$;
 grant execute on function public.my_company(), public.is_admin(), public.ensure_profile() to authenticated;
+grant execute on function public.accept_terms(text) to authenticated;
 -- The server (secret key) runs the Team page: it lists a company's people and files invites into it.
 grant usage on schema public to service_role;
 grant select on public.companies to service_role;

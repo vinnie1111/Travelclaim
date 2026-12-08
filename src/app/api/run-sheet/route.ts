@@ -4,7 +4,8 @@ import { fillMissingRoutes } from "@/lib/fill-routes";
 
 export const maxDuration = 120;
 
-// Upload a run sheet screenshot: Claude reads the jobs, the screenshot is kept with the claim.
+// Upload a run sheet screenshot: Claude reads the jobs, then the picture is dropped.
+// It is never saved: only the date and job details (no contact names or phone numbers) go back to the page.
 export async function POST(req: Request) {
   const ctx = await apiContext();
   if (!ctx) return fail("Please sign in again.", 401);
@@ -22,9 +23,6 @@ export async function POST(req: Request) {
   // A screenshot of the bottom of a long list has no date: the page joins it to the matching day.
   if (!/^\d{4}-\d{2}-\d{2}$/.test(sheet.date)) sheet.date = "";
   if (!sheet.jobs.length) return fail("Couldn't find any jobs on that screenshot.");
-  const ext = type.split("/")[1];
-  const screenshotPath = `${ctx.user.id}/${sheet.date || "undated"}-${Date.now()}.${ext}`;
-  const up = await ctx.supabase.storage.from("run-sheets").upload(screenshotPath, bytes, { contentType: type });
   const { data: same } = sheet.date
     ? await ctx.supabase.from("claims").select("id").eq("user_id", ctx.user.id).eq("work_date", sheet.date)
     : { data: [] };
@@ -32,7 +30,7 @@ export async function POST(req: Request) {
   let added = 0;
   try { added = await fillMissingRoutes(ctx, sheet.jobs); }
   catch (e) { console.error("auto estimate failed", e); }
-  return Response.json({ sheet, added, screenshotPath: up.error ? null : screenshotPath, existing: same?.length ?? 0 });
+  return Response.json({ sheet, added, screenshotPath: null, existing: same?.length ?? 0 });
 }
 
 /** Plain-English reason the screenshot couldn't be read. */
