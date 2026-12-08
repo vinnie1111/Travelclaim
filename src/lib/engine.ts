@@ -52,6 +52,7 @@ export interface Leg {
   fromKey?: string; toKey?: string; // where a new estimate for this leg is saved (street address, or the yard suburb)
   local?: boolean;      // both ends in the same suburb (routes saved by street address)
   guessed?: boolean;    // same-suburb hop with no saved route yet: uses LOCAL_HOP until one is estimated
+  check?: boolean;      // this street had no time and none could be worked out: borrowed from another street in the same suburbs
 }
 
 /** A hop between two addresses in the same suburb, before it has been estimated. Always well under the free minutes. */
@@ -104,6 +105,17 @@ export function findRoute(routes: Route[], from: string, to: string): Route | nu
   );
 }
 
+const inSuburb = (place: string, suburb: string) => { const k = placeKey(place), s = norm(suburb); return !!s && k.endsWith(s); };
+
+/** Last resort: a time saved for another street in the same two suburbs (used only when this street's own time couldn't be worked out). */
+export function suburbFallback(routes: Route[], from: string, to: string): Route | null {
+  return (
+    routes.find(r => inSuburb(r.from, from) && inSuburb(r.to, to)) ||
+    routes.find(r => r.twoWay && inSuburb(r.from, to) && inSuburb(r.to, from)) ||
+    null
+  );
+}
+
 export function productTicks(p: string): string[] {
   const s = (p || "").toUpperCase(), t: string[] = [];
   if (/HOP|PLATFORM/.test(s)) t.push("platform");
@@ -147,13 +159,17 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
       const fromKey = a.yard && !local ? a.suburb : a.address, toKey = b.yard && !local ? b.suburb : b.address;
       const found = findRoute(routes, fromKey, toKey)
         ?? (local ? null : findRoute(routes.filter(x => x.source !== "estimated"), a.suburb, b.suburb));
-      const r = found ?? (local ? LOCAL_HOP : null);
+      // Normally a new street is worked out on upload. If that failed, borrow another street's time in the same suburbs
+      // so the claim isn't stuck, and flag the leg to be checked.
+      const borrowed = found || local ? null : suburbFallback(routes, a.suburb, b.suburb);
+      const r = found ?? borrowed ?? (local ? LOCAL_HOP : null);
       const mins = r ? factorMins(r.peakMins, rules.timeFactorPct) : null;
       legs.push({
         from: a.suburb, to: b.suburb, label, fromAddress: a.address, toAddress: b.address, fromKey, toKey,
         km: r ? r.km : null, peakMins: r ? r.peakMins : null,
         mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
         ...(local ? { local: true, guessed: !found } : {}),
+        ...(borrowed ? { check: true } : {}),
       });
     }
   }

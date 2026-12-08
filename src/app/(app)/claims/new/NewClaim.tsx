@@ -233,6 +233,12 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
         <button className="btn min-h-12" onClick={onRemove} disabled={!!busy}>{multi ? "Remove" : "Start again"}</button>
       </div>
       {claim.missing.length > 0 && <p className="muted">Couldn&apos;t work out these legs automatically. Tap the button to try again.</p>}
+      {!claim.missing.length && claim.legs.some(l => l.check) && (
+        <p className="note">
+          A leg marked &ldquo;check&rdquo; couldn&apos;t be worked out for this exact street, so it uses another street&apos;s time in the same suburb.{" "}
+          <button className="font-semibold underline" onClick={estimate} disabled={!!busy}>{busy === "estimating" ? "Working it out…" : "Work it out now"}</button>
+        </p>
+      )}
     </section>
   );
 }

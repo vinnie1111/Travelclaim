@@ -98,14 +98,20 @@ describe("big suburbs (8 Dec: Stockwhip Dr is 12 km from the Woods Rd site, both
   it("matches a saved address however the run sheet spells it", () => {
     expect(computeClaim(stockwhip, yard, STAR_ROUTES).legs[1].km).toBe(75);
   });
-  it("an estimate for one street never stands in for the whole suburb", () => {
-    const routes = [...STAR_ROUTES.filter(r => !r.from.includes("Stockwhip")),
+  it("an estimate for one street is never used silently for another street", () => {
+    const routes = [...STAR_ROUTES.filter(r => !/Truganina/.test(r.from + r.to)),
       { from: "Truganina", to: "Newcomb", km: 63, peakMins: 70, twoWay: false, source: "estimated" }];
     const r = computeClaim(stockwhip, yard, routes);
-    expect(r.missing.map(l => [l.label, l.fromKey, l.toKey])).toEqual([
-      ["Yard (Newcomb) > Truganina", "Newcomb", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029"],
-      ["Truganina > Yard (Newcomb)", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", "Newcomb"],
+    expect(r.legs.map(l => [l.fromKey, l.toKey, l.km, !!l.check])).toEqual([
+      ["Newcomb", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", null, false],
+      ["Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", "Newcomb", 63, true],
     ]);
+  });
+  it("if this street can't be worked out, borrows another street's time in the same suburbs and flags it", () => {
+    const r = computeClaim(stockwhip, yard, STAR_ROUTES.filter(r => !r.from.includes("Stockwhip")));
+    expect(r.missing).toEqual([]);
+    expect(r.legs.map(l => [l.km, !!l.check])).toEqual([[60, true], [63, true]]);
+    expect(computeClaim(day("2026-12-08").jobs, yard, STAR_ROUTES).legs.some(l => l.check)).toBe(false);
   });
   it("a suburb-wide route a person set still applies to any street", () => {
     const r = computeClaim(stockwhip, yard, [...STAR_ROUTES, { from: "Newcomb", to: "Truganina", km: 70, peakMins: 80, twoWay: false, source: "saved" }]);

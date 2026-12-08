@@ -37,11 +37,11 @@ export default function Ledger({ claim }: { claim: ClaimResult }) {
         <h3 className="eyebrow mb-1">Travel</h3>
         <ul className="divide-y divide-line/50">
           {claim.legs.map((l, i) => (
-            <li key={i} className={`flex items-center gap-3 py-2.5 ${l.mins == null ? "text-amber-700" : ""}`}>
+            <li key={i} className={`flex items-center gap-3 py-2.5 ${l.mins == null || l.check ? "text-amber-700" : ""}`}>
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] leading-snug">{l.label}</div>
-                <div className={`mt-0.5 text-[13px] tabular-nums ${l.mins == null ? "" : "text-ink-soft"}`}>
-                  {l.km == null ? "" : `${l.km} km · `}{l.mins == null ? "needs a time" : `${l.mins} min`}
+                <div className={`mt-0.5 text-[13px] tabular-nums ${l.mins == null || l.check ? "" : "text-ink-soft"}`}>
+                  {l.km == null ? "" : `${l.km} km · `}{l.mins == null ? "needs a time" : `${l.mins} min`}{l.check ? " · check: time from another street" : ""}
                 </div>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[14px] font-semibold tabular-nums ${l.plus ? "bg-accent-soft text-accent" : "text-ink-soft/50"}`}>
