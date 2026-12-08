@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deleteClaim, setPaid } from "@/app/(app)/claims/actions";
+import { deleteClaim, deleteClaims, setPaid } from "@/app/(app)/claims/actions";
 
 const Trash = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -42,6 +42,37 @@ export function DeleteClaim({ id, label, compact = false, after }: { id: string;
     </button>
   ) : (
     <button type="button" onClick={() => setAsking(true)} className="btn btn-danger">Delete</button>
+  );
+}
+
+/** "Delete all": deletes every claim on this page, after an in-place confirm that names the count and total. */
+export function DeleteAll({ ids, total }: { ids: string[]; total: string }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, start] = useTransition();
+  const router = useRouter();
+  const n = ids.length, what = n === 1 ? "this claim" : `all ${n} claims on this page`;
+
+  function remove() {
+    start(async () => {
+      const r = await deleteClaims(ids);
+      setAsking(false);
+      if (r.error) alert(r.error); else router.refresh();
+    });
+  }
+
+  if (asking) return (
+    <div role="alertdialog" aria-label={`Delete ${what}?`} className="mt-1 flex w-full flex-wrap items-center justify-end gap-2 rounded-2xl border border-red-200 bg-red-50/70 p-3">
+      <span className="mr-auto text-sm font-medium text-red-700">Delete {what} ({total})? This can&apos;t be undone.</span>
+      <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn btn-sm">Cancel</button>
+      <button type="button" onClick={remove} disabled={busy} className="btn btn-sm border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700">
+        {busy ? "Deleting…" : n === 1 ? "Delete" : `Delete ${n} claims`}
+      </button>
+    </div>
+  );
+  return (
+    <button type="button" onClick={() => setAsking(true)} className="rounded-full px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+      Delete all
+    </button>
   );
 }
 
