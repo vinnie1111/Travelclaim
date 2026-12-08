@@ -9,10 +9,10 @@ export default async function ProfilePage() {
     signatureUrl = data?.signedUrl ?? null;
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Profile</h1>
-        <p className="muted">{user.email}. These details go on every claim.</p>
+        <h1 className="title">Profile</h1>
+        <p className="muted mt-1.5">{user.email}. These details go on every claim.</p>
       </div>
       <ProfileForm profile={profile} signatureUrl={signatureUrl} />
     </div>

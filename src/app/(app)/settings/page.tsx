@@ -14,17 +14,17 @@ export default async function Settings() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{company.name} rules</h1>
-        <p className="muted">Applied to every claim for this company. Claims already saved keep the rules they were made with.</p>
+        <h1 className="title">{company.name} rules</h1>
+        <p className="muted mt-1.5">Applied to every claim for this company. Claims already saved keep the rules they were made with.</p>
       </div>
 
-      <form action={saveRules} className="card grid gap-4 p-5 sm:grid-cols-2">
+      <form action={saveRules} className="card grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
         <div><label className="label" htmlFor="free">Free minutes per leg</label><input id="free" name="freeMinsPerLeg" type="number" min="0" className="input" defaultValue={r.freeMinsPerLeg} /></div>
         <div><label className="label" htmlFor="rate">Pay per minute over that ($)</label><input id="rate" name="dollarsPerMin" type="number" min="0" step="0.01" className="input" defaultValue={(r.centsPerMin / 100).toFixed(2)} /></div>
         <div><label className="label" htmlFor="pct">Leg time, % of peak estimate</label><input id="pct" name="timeFactorPct" type="number" min="1" max="100" className="input" defaultValue={r.timeFactorPct} /></div>
         <div><label className="label" htmlFor="max">Most legs on one form</label><input id="max" name="maxLegsPerForm" type="number" min="1" max="5" className="input" defaultValue={r.maxLegsPerForm} /></div>
         <label className="flex items-center gap-2 sm:col-span-2">
-          <input type="checkbox" name="skipRectifications" defaultChecked={r.skipRectifications} className="size-4 accent-[#1d4ed8]" />
+          <input type="checkbox" name="skipRectifications" defaultChecked={r.skipRectifications} className="size-4 accent-accent" />
           <span>Don&apos;t pay travel for job or photo rectifications</span>
         </label>
         <button className="btn btn-primary sm:col-span-2">Save rules</button>
@@ -32,12 +32,12 @@ export default async function Settings() {
 
       <section className="space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Saved routes</h2>
-          <p className="muted">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. Estimated routes were worked out when a new leg first came up.</p>
+          <h2 className="subtitle">Saved routes</h2>
+          <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. Estimated routes were worked out when a new leg first came up.</p>
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-soft">
+            <thead className="eyebrow text-left">
               <tr><th className="p-3">Route</th><th className="p-3 text-right">km</th><th className="p-3 text-right">Peak</th><th className="p-3 text-right">Claimed</th><th className="p-3"></th></tr>
             </thead>
             <tbody className="divide-y divide-line">

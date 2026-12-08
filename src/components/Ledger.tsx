@@ -7,48 +7,58 @@ const TICK_NAMES: Record<string, string> = {
 /** One claim, shown as a simple ledger: stops, then one line per leg, then the total. */
 export default function Ledger({ claim }: { claim: ClaimResult }) {
   return (
-    <div className="card divide-y divide-line">
-      <section className="p-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Stops</h3>
-        <ul className="space-y-1.5">
+    <div className="card divide-y divide-line/70">
+      <section className="px-5 py-4">
+        <h3 className="eyebrow mb-3">Stops</h3>
+        <ol className="space-y-3">
           {claim.stops.map((s, i) => (
-            <li key={i + s.key} className="flex items-baseline justify-between gap-3 text-[15px]">
-              <span>{s.address}</span>
-              <span className="shrink-0 font-mono text-xs text-ink-soft">{s.jobNo}{s.jobs.length > 1 ? ` +${s.jobs.length - 1}` : ""}</span>
+            <li key={i + s.key} className="flex gap-3">
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-bold text-accent tabular-nums">{i + 1}</span>
+              <div className="min-w-0">
+                <div className="text-[15px] leading-snug">{s.address}</div>
+                <div className="mt-0.5 font-mono text-[11.5px] tracking-tight text-ink-soft">{s.jobNo}{s.jobs.length > 1 ? ` +${s.jobs.length - 1} more` : ""}</div>
+              </div>
             </li>
           ))}
           {claim.skipped.map((j, i) => (
-            <li key={"r" + i} className="flex items-baseline justify-between gap-3 text-[15px] text-ink-soft/60 line-through">
-              <span>{j.address}</span><span className="shrink-0 text-xs no-underline">Rectification</span>
+            <li key={"r" + i} className="flex gap-3 text-ink-soft/60">
+              <span className="mt-0.5 size-5 shrink-0" />
+              <div className="min-w-0 text-[15px] leading-snug"><span className="line-through">{j.address}</span> <span className="text-xs">· Rectification, not billed</span></div>
+            </li>
+          ))}
+        </ol>
+        {claim.ticks.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {claim.ticks.map(t => <span key={t} className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[12.5px] font-medium text-ink-soft">{TICK_NAMES[t] ?? t}</span>)}
+          </div>
+        )}
+      </section>
+      <section className="px-5 py-4">
+        <h3 className="eyebrow mb-1">Travel</h3>
+        <ul className="divide-y divide-line/50">
+          {claim.legs.map((l, i) => (
+            <li key={i} className={`flex items-center gap-3 py-2.5 ${l.mins == null ? "text-amber-700" : ""}`}>
+              <div className="min-w-0 flex-1">
+                <div className="text-[15px] leading-snug">{l.label}</div>
+                <div className={`mt-0.5 text-[13px] tabular-nums ${l.mins == null ? "" : "text-ink-soft"}`}>
+                  {l.km == null ? "" : `${l.km} km · `}{l.mins == null ? "needs a time" : `${l.mins} min`}
+                </div>
+              </div>
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[14px] font-semibold tabular-nums ${l.plus ? "bg-accent-soft text-accent" : "text-ink-soft/50"}`}>
+                {l.plus == null ? "" : `+${l.plus}`}
+              </span>
             </li>
           ))}
         </ul>
-        {claim.ticks.length > 0 && (
-          <p className="muted mt-3">{claim.ticks.map(t => TICK_NAMES[t] ?? t).join(" · ")}</p>
-        )}
       </section>
-      <section className="p-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Travel</h3>
-        <table className="w-full text-[15px]">
-          <tbody>
-            {claim.legs.map((l, i) => (
-              <tr key={i} className={l.mins == null ? "text-amber-700" : ""}>
-                <td className="py-1 pr-2">{l.label}</td>
-                <td className="whitespace-nowrap py-1 pl-2 text-right tabular-nums text-ink-soft">{l.km == null ? "" : `${l.km} km`}</td>
-                <td className="w-20 whitespace-nowrap py-1 text-right tabular-nums">{l.mins == null ? "needs time" : `${l.mins} min`}</td>
-                <td className={`w-12 py-1 text-right tabular-nums font-semibold ${l.plus ? "text-accent" : "text-ink-soft/60"}`}>
-                  {l.plus == null ? "" : `+${l.plus}`}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <section className="flex items-center justify-between p-4">
-        <span className="muted">
-          {claim.missing.length ? "Total once every leg has a time" : `${claim.totalMins} − ${claim.freeMins} = ${claim.paidMins} min`}
-        </span>
-        <span className="text-2xl font-bold tabular-nums">{claim.missing.length ? "…" : dollars(claim.amountCents)}</span>
+      <section className="flex items-end justify-between gap-3 rounded-b-3xl bg-[#f7f9fc]/80 px-5 py-4">
+        <div>
+          <div className="eyebrow">Claim total</div>
+          <div className="muted mt-0.5 tabular-nums">
+            {claim.missing.length ? "Once every leg has a time" : `${claim.totalMins} − ${claim.freeMins} = ${claim.paidMins} min`}
+          </div>
+        </div>
+        <span className="money text-[32px] leading-none">{claim.missing.length ? "…" : dollars(claim.amountCents)}</span>
       </section>
     </div>
   );

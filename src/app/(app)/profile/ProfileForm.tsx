@@ -101,21 +101,23 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
   );
 
   return (
-    <form onSubmit={save} className="card space-y-4 p-5">
+    <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
+      <h2 className="eyebrow font-sans">Your details</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {field("full_name", "Full name", "Vincent O'Brien")}
         {field("form_name", "Name on the form", "Vinnie")}
         {field("contractor_company", "Your company", "KANDV87")}
         {field("sales_manager", "Sales manager", "M. Turner")}
       </div>
+      <h2 className="eyebrow font-sans border-t border-line/70 pt-5">Your yard</h2>
       {field("yard_address", "Yard address", "151 Bellarine Hwy, Newcomb VIC 3219")}
       {field("yard_suburb", "Yard suburb", "Newcomb", "Used to match your saved routes, and shown as Yard (Newcomb) on the form.")}
 
-      <div>
-        <span className="label">Signature</span>
+      <div className="border-t border-line/70 pt-5">
+        <h2 className="eyebrow font-sans mb-3">Signature</h2>
         {drawing ? (
           <div className="space-y-2">
-            <canvas ref={pad} className="h-36 w-full touch-none rounded-lg border border-dashed border-ink-soft/60 bg-white" />
+            <canvas ref={pad} className="h-36 w-full touch-none rounded-2xl border border-dashed border-ink-soft/40 bg-white" />
             <div className="flex gap-2">
               <button type="button" className="btn" onClick={keepDrawing}>Use this</button>
               <button type="button" className="btn" onClick={() => setDrawing(false)}>Cancel</button>
@@ -123,7 +125,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="flex h-24 items-center justify-center rounded-lg border border-line bg-white">
+            <div className="flex h-24 items-center justify-center rounded-2xl border border-line bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {preview ? <img src={preview} alt="Your signature" className="max-h-16" /> : <span className="muted">No signature yet</span>}
             </div>
@@ -136,7 +138,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
       </div>
 
       {msg && <p className={msg.ok ? "note" : "error"}>{msg.text}</p>}
-      <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
+      <button className="btn btn-primary min-h-12 w-full text-base" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
     </form>
   );
 }

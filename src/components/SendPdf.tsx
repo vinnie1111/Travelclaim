@@ -57,7 +57,7 @@ export default function SendPdf({ url, fileName, label = "Send", primary = false
   }
 
   return (
-    <button type="button" onClick={go} disabled={state === "busy"} className={`btn ${primary || state === "tap" ? "btn-primary" : ""} min-h-10 px-4`}>
+    <button type="button" onClick={go} disabled={state === "busy"} className={`btn btn-sm ${primary || state === "tap" ? "btn-primary" : ""}`}>
       {state === "busy" ? "Preparing…" : state === "tap" ? "Tap to send" : label}
     </button>
   );
