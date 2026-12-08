@@ -81,7 +81,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           {paidView ? (
             <>
               <p className="subtitle">No paid claims yet</p>
-              <p className="muted mx-auto mt-1.5 max-w-xs">When Star pays you, open a claim and tap Mark as paid (or Mark all paid under a week) and it moves here.</p>
+              <p className="muted mx-auto mt-1.5 max-w-xs">When you get paid, open a claim and tap Mark as paid (or Mark all paid under a week) and it moves here.</p>
             </>
           ) : (
             <>

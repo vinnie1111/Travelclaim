@@ -14,7 +14,7 @@ export default async function Settings() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="title">{company.name} rules</h1>
+        <h1 className="title">Company rules</h1>
         <p className="muted mt-1.5">Applied to every claim for this company. Claims already saved keep the rules they were made with.</p>
       </div>
 
