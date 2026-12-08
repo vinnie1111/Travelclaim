@@ -50,6 +50,7 @@ create table public.claims (
   amount_cents int not null,
   screenshot_path text,           -- in the "run-sheets" bucket
   pdf_path text,                  -- in the "claims" bucket
+  paid_at timestamptz,            -- set when the contractor marks it paid (moves it to Paid claims)
   created_at timestamptz not null default now()
 );
 create index claims_user_date on public.claims (user_id, work_date desc);
@@ -100,6 +101,7 @@ grant select, update on public.companies to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.routes to authenticated;
 grant select, insert, delete on public.claims to authenticated;
+grant update (paid_at) on public.claims to authenticated;  -- only the paid date can change
 grant execute on function public.my_company(), public.is_admin(), public.ensure_profile() to authenticated;
 
 -- ---------------------------------------------------------------- row level security
@@ -127,6 +129,8 @@ create policy "see my claims" on public.claims for select
 create policy "add my claims" on public.claims for insert
   with check (user_id = auth.uid() and company_id = public.my_company());
 create policy "delete my claims" on public.claims for delete using (user_id = auth.uid());
+create policy "mark my claims paid" on public.claims for update
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------------------------------------------------------------- file storage (all private)
 insert into storage.buckets (id, name, public) values
