@@ -13,7 +13,7 @@ export default function Terms() {
       <p>TravelClaim is run by <b>{OPERATOR}</b> (&ldquo;we&rdquo;, &ldquo;us&rdquo;). &ldquo;You&rdquo; means the contractor or person using the app. Your use of the app is also covered by our <a href="/privacy">Privacy Policy</a>.</p>
 
       <h2>2. TravelClaim is a helper</h2>
-      <p>TravelClaim helps you prepare a travel claim from your run sheet. It reads your screenshot, works out the legs using your company&apos;s saved routes and estimates, and fills in the claim form for you. It does not make decisions about your pay.</p>
+      <p>TravelClaim helps you prepare a travel claim from your run sheet. It reads your screenshot, works out the legs using your company&apos;s saved routes and real road and traffic data, and fills in the claim form for you. It does not make decisions about your pay.</p>
 
       <h2>3. Check every claim before you send it</h2>
       <p>Reading screenshots and estimating drive times can make mistakes. <b>You are responsible for checking each claim</b> (date, jobs, stops, legs and amount) before you send it, and for only claiming travel you actually did. Don&apos;t send a claim you know is wrong.</p>

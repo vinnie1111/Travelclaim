@@ -2,10 +2,12 @@ import "server-only";
 import { getRoutes, type apiContext } from "./data";
 import { computeClaim, type Job } from "./engine";
 import { estimateLegs } from "./runsheet";
+import { hasTomTom, tomtomLegs } from "./tomtom";
 
 type Ctx = NonNullable<Awaited<ReturnType<typeof apiContext>>>;
 
-/** Legs with no saved route: Claude estimates peak km/minutes once, and they are saved to the
+/** Legs with no saved route get real road km and traffic minutes from TomTom (at the company's traffic time),
+ *  or a Claude estimate if TomTom isn't set up or can't find the address. Either way they are saved to the
  *  company's route list so the same leg is always the same time. Returns how many were added. */
 export async function fillMissingRoutes(ctx: Ctx, jobs: Job[]): Promise<number> {
   const routes = (await getRoutes(ctx.supabase, ctx.company.id)).map(r => r.route);
@@ -22,15 +24,27 @@ export async function fillMissingRoutes(ctx: Ctx, jobs: Job[]): Promise<number> 
     from: l.fromKey ?? l.from, to: l.toKey ?? l.to, twoWay: !!l.local,
     fromAddress: addr(l.fromAddress, l.from), toAddress: addr(l.toAddress, l.to),
   }));
-  const est = await estimateLegs(todo, routes);
+  // TomTom first. Anything it couldn't do (no key, unknown address) falls back to a Claude estimate.
+  const plain = (a: string | undefined, place: string) => a || place;
+  const tt = hasTomTom()
+    ? await tomtomLegs(need.map(l => ({ fromAddress: plain(l.fromAddress, l.from), toAddress: plain(l.toAddress, l.to) })), ctx.company.rules.trafficTime)
+        .catch(e => { console.error("tomtom failed", e); return need.map(() => null); })
+    : need.map(() => null);
+  const rest = todo.filter((_, i) => !tt[i]);
+  const ai = rest.length ? await estimateLegs(rest, routes) : [];
+  let k = 0;
+  const est = todo.map((_, i) => tt[i] ? { ...tt[i]!, source: "tomtom" } : (ai[k++] ? { ...ai[k - 1], source: "estimated" } : null));
   const rows = todo.flatMap((l, i) => {
     const e = est[i];
     return e && e.peakMins > 0
-      ? [{ company_id: ctx.company.id, from_place: l.from, to_place: l.to, two_way: l.twoWay, km: Math.max(1, Math.round(e.km)), peak_mins: Math.round(e.peakMins), source: "estimated", created_by: ctx.user.id }]
+      ? [{ company_id: ctx.company.id, from_place: l.from, to_place: l.to, two_way: l.twoWay, km: Math.max(1, Math.round(e.km)), peak_mins: Math.round(e.peakMins), source: e.source, created_by: ctx.user.id }]
       : [];
   });
   if (!rows.length) return 0;
-  const { error } = await ctx.supabase.from("routes").insert(rows);
+  let { error } = await ctx.supabase.from("routes").insert(rows);
+  // Before fix-10 SQL is run the database only knows "estimated": save TomTom legs under that label instead.
+  if (error && /check|policy|row-level/i.test(error.message) && rows.some(r => r.source === "tomtom"))
+    ({ error } = await ctx.supabase.from("routes").insert(rows.map(r => ({ ...r, source: "estimated" }))));
   if (error) throw new Error("Couldn't save the new routes: " + error.message);
   return rows.length;
 }

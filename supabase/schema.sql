@@ -38,7 +38,7 @@ create table public.routes (
   km int not null check (km > 0),
   peak_mins int not null check (peak_mins > 0),  -- peak-traffic minutes BEFORE the time factor
   two_way boolean not null default false,
-  source text not null default 'saved' check (source in ('reference', 'saved', 'estimated')),
+  source text not null default 'saved' check (source in ('reference', 'saved', 'tomtom', 'estimated')),
   created_by uuid references auth.users on delete set null,
   created_at timestamptz not null default now()
 );
@@ -137,7 +137,7 @@ create policy "edit my profile" on public.profiles for update using (id = auth.u
 
 create policy "see company routes" on public.routes for select using (company_id = public.my_company());
 create policy "add estimated routes" on public.routes for insert
-  with check (company_id = public.my_company() and (source = 'estimated' or public.is_admin()));
+  with check (company_id = public.my_company() and (source in ('estimated', 'tomtom') or public.is_admin()));
 create policy "admins edit routes" on public.routes for update using (company_id = public.my_company() and public.is_admin());
 create policy "admins delete routes" on public.routes for delete using (company_id = public.my_company() and public.is_admin());
 

@@ -20,6 +20,7 @@ export interface Rules {
   timeFactorPct: number;      // leg time = peak estimate x this % (Star: 95)
   skipRectifications: boolean;
   maxLegsPerForm: number;     // lines available on the paper form (Star: 5)
+  trafficTime: string;        // "HH:MM" weekday departure whose usual traffic TomTom uses for new legs
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -28,6 +29,7 @@ export const DEFAULT_RULES: Rules = {
   timeFactorPct: 95,
   skipRectifications: true,
   maxLegsPerForm: 5,
+  trafficTime: "08:00",
 };
 
 export interface Route {
@@ -36,7 +38,7 @@ export interface Route {
   km: number;
   peakMins: number;  // peak-traffic minutes, before the time factor
   twoWay: boolean;
-  source?: string;   // "reference" | "saved" | "estimated". Estimated routes only ever match their exact addresses.
+  source?: string;   // "reference" | "saved" | "tomtom" | "estimated". TomTom and estimated routes only ever match their exact addresses.
 }
 
 export interface Yard { suburb: string; address: string }
@@ -158,7 +160,7 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
       // Truganina can be 10+ km out for another street, so estimates never stand in for a whole suburb.
       const fromKey = a.yard && !local ? a.suburb : a.address, toKey = b.yard && !local ? b.suburb : b.address;
       const found = findRoute(routes, fromKey, toKey)
-        ?? (local ? null : findRoute(routes.filter(x => x.source !== "estimated"), a.suburb, b.suburb));
+        ?? (local ? null : findRoute(routes.filter(x => x.source !== "estimated" && x.source !== "tomtom"), a.suburb, b.suburb));
       // Normally a new street is worked out on upload. If that failed, borrow another street's time in the same suburbs
       // so the claim isn't stuck, and flag the leg to be checked.
       const borrowed = found || local ? null : suburbFallback(routes, a.suburb, b.suburb);

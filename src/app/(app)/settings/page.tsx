@@ -3,7 +3,7 @@ import { getContext, getRoutes } from "@/lib/data";
 import { factorMins } from "@/lib/engine";
 import { saveRules, addRoute, deleteRoute } from "./actions";
 
-const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", estimated: "Estimated" };
+const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", tomtom: "TomTom traffic", estimated: "Estimated" };
 
 export default async function Settings() {
   const { supabase, profile, company } = await getContext();
@@ -23,6 +23,11 @@ export default async function Settings() {
         <div><label className="label" htmlFor="rate">Pay per minute over that ($)</label><input id="rate" name="dollarsPerMin" type="number" min="0" step="0.01" className="input" defaultValue={(r.centsPerMin / 100).toFixed(2)} /></div>
         <div><label className="label" htmlFor="pct">Leg time, % of peak estimate</label><input id="pct" name="timeFactorPct" type="number" min="1" max="100" className="input" defaultValue={r.timeFactorPct} /></div>
         <div><label className="label" htmlFor="max">Most legs on one form</label><input id="max" name="maxLegsPerForm" type="number" min="1" max="5" className="input" defaultValue={r.maxLegsPerForm} /></div>
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="traffic">Traffic time for new legs</label>
+          <input id="traffic" name="trafficTime" type="time" className="input" defaultValue={r.trafficTime} />
+          <p className="muted mt-1 text-xs">New legs get real road km and TomTom&apos;s usual weekday traffic at this time.</p>
+        </div>
         <label className="flex items-center gap-2 sm:col-span-2">
           <input type="checkbox" name="skipRectifications" defaultChecked={r.skipRectifications} className="size-4 accent-accent" />
           <span>Don&apos;t pay travel for job or photo rectifications</span>
@@ -33,7 +38,7 @@ export default async function Settings() {
       <section className="space-y-3">
         <div>
           <h2 className="subtitle">Saved routes</h2>
-          <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. Estimated routes were worked out when a new leg first came up.</p>
+          <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. TomTom routes were looked up when a new leg first came up.</p>
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
