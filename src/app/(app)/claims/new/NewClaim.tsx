@@ -100,15 +100,22 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
 
   return (
     <div className="space-y-5">
-      <Link href="/" className="muted hover:text-accent">← Claims</Link>
-      <h1 className="text-2xl font-bold tracking-tight">{days.length === 1 ? longDate(days[0].date) : "New claim"}</h1>
+      <div>
+        <Link href="/" className="back">← Claims</Link>
+        <h1 className="title mt-5">{days.length === 1 ? longDate(days[0].date) : "New claim"}</h1>
+      </div>
 
-      <label className={`card flex cursor-pointer flex-col items-center gap-2 border-dashed text-center ${days.length ? "p-5" : "p-10"} ${reading ? "pointer-events-none opacity-70" : "hover:border-accent"}`}>
+      <label className={`card group flex cursor-pointer flex-col items-center gap-2 text-center outline-2 -outline-offset-8 outline-dashed outline-accent/25 transition ${days.length ? "px-5 py-6" : "px-6 py-12"} ${reading ? "pointer-events-none opacity-80" : "hover:outline-accent/60"}`}>
         <input type="file" accept="image/*" multiple className="sr-only" onChange={pick} disabled={!!reading || savingAll} />
-        <span className="text-lg font-semibold">
+        <span className={`mb-2 grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent ${reading ? "animate-pulse" : "transition group-hover:scale-105"}`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+        </span>
+        <span className="subtitle">
           {reading ? `Reading screenshot ${reading.n} of ${reading.of}…` : days.length ? "Add more screenshots" : "Choose run sheet screenshots"}
         </span>
-        <span className="muted">
+        <span className="muted max-w-xs">
           {reading ? "About 10 to 30 seconds each. Keep the app open." : "Pick one or several. Each day becomes its own claim, and two screenshots of the same day are joined."}
         </span>
       </label>
@@ -122,7 +129,7 @@ export default function NewClaim({ routes, rules, yard }: { routes: Route[]; rul
             {open.map(d => (
               <button key={d.id} className="btn" onClick={() => setBatch(b => joinTo(b, l.id, d.id))}>{longDate(d.date)}</button>
             ))}
-            <input type="date" className="input w-auto py-1" value={otherDate} max={new Date().toLocaleDateString("en-CA")}
+            <input type="date" className="input min-h-11 w-auto rounded-full py-1 text-[15px]" value={otherDate} max={new Date().toLocaleDateString("en-CA")}
               onChange={e => setOtherDate(e.target.value)} aria-label="Another day" />
             <button className="btn" disabled={!otherDate} onClick={() => {
               setBatch(b => addSheet({ ...b, loose: b.loose.filter(x => x.id !== l.id) }, { date: otherDate, jobs: l.jobs }, l.id, null, 0));
@@ -194,10 +201,10 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
 
   return (
     <section className="space-y-3">
-      {multi && <h2 className="text-xl font-bold tracking-tight">{longDate(day.date)}</h2>}
+      {multi && <h2 className="subtitle">{longDate(day.date)}</h2>}
       <label className="muted flex flex-wrap items-center gap-2">
         Wrong day? Change it:
-        <input type="date" className="input w-auto py-1" value={day.date} max={today}
+        <input type="date" className="input min-h-10 w-auto rounded-full py-1 text-[15px]" value={day.date} max={today}
           onChange={e => e.target.value && onChange({ date: e.target.value })} />
       </label>
       {day.shots > 1 && <p className="muted">Joined from {day.shots} screenshots of this day.</p>}
@@ -213,17 +220,17 @@ function DayClaim({ day, multi, routes, rules, yard, onChange, onRemove }: {
       {error && <p className="error">{error}</p>}
       <div className="flex flex-wrap gap-3">
         {claim.missing.length > 0 ? (
-          <button className="btn btn-primary flex-1" onClick={estimate} disabled={!!busy}>
+          <button className="btn btn-primary min-h-12 flex-1 text-base" onClick={estimate} disabled={!!busy}>
             {busy === "estimating" ? "Working out times…" : `Work out ${claim.missing.length} new leg${claim.missing.length > 1 ? "s" : ""}`}
           </button>
         ) : (
           claim.legs.length > 0 && (
-            <button className="btn btn-primary flex-1" onClick={save} disabled={!!busy}>
+            <button className="btn btn-primary min-h-12 flex-1 text-base" onClick={save} disabled={!!busy}>
               {busy === "saving" ? "Saving…" : multi ? "Save this day" : "Save claim and make PDF"}
             </button>
           )
         )}
-        <button className="btn" onClick={onRemove} disabled={!!busy}>{multi ? "Remove" : "Start again"}</button>
+        <button className="btn min-h-12" onClick={onRemove} disabled={!!busy}>{multi ? "Remove" : "Start again"}</button>
       </div>
       {claim.missing.length > 0 && <p className="muted">Couldn&apos;t work out these legs automatically. Tap the button to try again.</p>}
     </section>

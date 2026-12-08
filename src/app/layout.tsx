@@ -3,7 +3,7 @@ import { Archivo, Geist } from "next/font/google";
 import "./globals.css";
 
 const text = Geist({ variable: "--font-geist", subsets: ["latin"] });
-const display = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["600", "700"] });
+const display = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: "TravelClaim",

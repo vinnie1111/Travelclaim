@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { deleteClaim, setPaid } from "@/app/(app)/claims/actions";
 
 const Trash = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
   </svg>
 );
@@ -27,17 +27,17 @@ export function DeleteClaim({ id, label, compact = false, after }: { id: string;
   }
 
   if (asking) return (
-    <div role="alertdialog" aria-label={`Delete claim for ${label}?`} className={`flex items-center gap-2 ${compact ? "basis-full justify-end" : ""}`}>
+    <div role="alertdialog" aria-label={`Delete claim for ${label}?`} className={`flex items-center gap-2 ${compact ? "basis-full justify-end" : "col-span-2 justify-end"}`}>
       <span className={`text-sm font-medium text-red-700 ${compact ? "mr-auto" : ""}`}>{compact ? "Delete this claim? It can't be undone." : "Delete?"}</span>
-      <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn min-h-10 px-3">Cancel</button>
-      <button type="button" onClick={remove} disabled={busy} className="btn min-h-10 border-red-600 bg-red-600 px-3 text-white hover:bg-red-700">
+      <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn btn-sm">Cancel</button>
+      <button type="button" onClick={remove} disabled={busy} className="btn btn-sm border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700">
         {busy ? "Deleting…" : "Delete"}
       </button>
     </div>
   );
   return compact ? (
     <button type="button" onClick={() => setAsking(true)} aria-label={`Delete claim for ${label}`} title="Delete"
-      className="btn min-h-10 w-10 px-0 text-ink-soft hover:border-red-200 hover:bg-red-50 hover:text-red-700">
+      className="btn btn-icon text-ink-soft hover:border-red-200 hover:bg-red-50 hover:text-red-700">
       <Trash />
     </button>
   ) : (
@@ -46,7 +46,7 @@ export function DeleteClaim({ id, label, compact = false, after }: { id: string;
 }
 
 /** "Mark as paid" / "Move back to unpaid", for one claim or a whole page. Asks first when it's more than one. */
-export function PaidButton({ ids, paid, label, primary = false, confirmText }: { ids: string[]; paid: boolean; label: string; primary?: boolean; confirmText?: string }) {
+export function PaidButton({ ids, paid, label, primary = false, small = false, confirmText }: { ids: string[]; paid: boolean; label: string; primary?: boolean; small?: boolean; confirmText?: string }) {
   const [busy, start] = useTransition();
   const router = useRouter();
   function go() {
@@ -57,7 +57,7 @@ export function PaidButton({ ids, paid, label, primary = false, confirmText }: {
     });
   }
   return (
-    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} px-4`}>
+    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} ${small ? "btn-sm" : ""}`}>
       {busy ? "Saving…" : label}
     </button>
   );

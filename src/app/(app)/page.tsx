@@ -9,6 +9,12 @@ const PER_PAGE = 7; // one week of claims per page
 
 const dayName = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+// "Fri 4 Dec" for the list (the year is shown only when it isn't this year).
+const listDate = (iso: string) => {
+  const d = new Date(iso + "T00:00:00");
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  return d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", ...(thisYear ? {} : { year: "numeric" }) }).replace(",", "");
+};
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" });
 
@@ -45,7 +51,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const ids = list.map(c => c.id);
 
   const tab = (active: boolean) =>
-    `flex-1 rounded-full px-4 py-2 text-center text-[15px] font-semibold transition ${active ? "bg-white text-ink shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]" : "text-ink-soft hover:text-ink"}`;
+    `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]" : "text-ink-soft hover:text-ink"}`;
 
   return (
     <div className="space-y-6">
@@ -55,68 +61,73 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
       {needsSetup && (
         <p className="note">Paid claims need one database step: in Supabase SQL Editor, run <code>supabase/fix-03-paid-claims.sql</code> from the GitHub repo.</p>
       )}
+      <h1 className="sr-only">{paidView ? "Paid claims" : "Claims"}</h1>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{paidView ? "Paid claims" : "Claims"}</h1>
-          <p className="muted">This month: <span className="font-semibold text-ink">{dollars(thisMonth)}</span></p>
+          <p className="eyebrow">This month</p>
+          <p className="money mt-0.5 text-[34px] leading-none">{dollars(thisMonth)}</p>
         </div>
-        <Link href="/claims/new" className="btn btn-primary">New claim</Link>
+        <Link href="/claims/new" className="btn btn-primary pl-4">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+          New claim
+        </Link>
       </div>
-      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white bg-white/50 p-1 backdrop-blur-md">
+      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white/80 bg-white/45 p-1 backdrop-blur-md">
         <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>
       {list.length === 0 ? (
-        <div className="card p-8 text-center">
+        <div className="card px-6 py-10 text-center">
           {paidView ? (
             <>
-              <p className="font-medium">No paid claims yet</p>
-              <p className="muted mt-1">When Star pays you, open a claim and tap Mark as paid (or Mark all paid under a week) and it moves here.</p>
+              <p className="subtitle">No paid claims yet</p>
+              <p className="muted mx-auto mt-1.5 max-w-xs">When Star pays you, open a claim and tap Mark as paid (or Mark all paid under a week) and it moves here.</p>
             </>
           ) : (
             <>
-              <p className="font-medium">No claims waiting to be paid</p>
-              <p className="muted mt-1">Take a screenshot of your run sheet at the end of the day, then tap New claim.</p>
+              <p className="subtitle">No claims waiting to be paid</p>
+              <p className="muted mx-auto mt-1.5 max-w-xs">Take a screenshot of your run sheet at the end of the day, then tap New claim.</p>
             </>
           )}
         </div>
       ) : (
         <>
-          <ul className="card divide-y divide-line overflow-hidden">
+          <ul className="card divide-y divide-line/70 overflow-hidden">
             {list.map(c => (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-                <Link href={`/claims/${c.id}`} className="min-w-0 flex-1">
-                  <div className="font-medium">{dayName(c.work_date)}</div>
-                  <div className="muted truncate">
+              <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                <Link href={`/claims/${c.id}`} className="group min-w-0 flex-1">
+                  <div className="text-[16px] font-semibold tracking-[-0.01em] group-hover:text-accent">{listDate(c.work_date)}</div>
+                  <div className="muted mt-0.5 truncate">
                     {c.paid_at ? `Paid ${shortDate(c.paid_at)} · ` : ""}
                     {(c.result?.stops ?? []).map(s => s.suburb).join(" · ")}
                   </div>
+                  <div className="money mt-1.5 text-[19px]">{dollars(c.amount_cents)}</div>
                 </Link>
-                <div className="text-lg font-semibold tabular-nums">{dollars(c.amount_cents)}</div>
-                <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} />
-                <DeleteClaim id={c.id} label={dayName(c.work_date)} compact />
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 has-[[role=alertdialog]]:basis-full">
+                  <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} />
+                  <DeleteClaim id={c.id} label={dayName(c.work_date)} compact />
+                </div>
               </li>
             ))}
-            <li className="flex flex-wrap items-center gap-3 bg-white/60 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <div className="font-medium">{list.length} claim{list.length > 1 ? "s" : ""} on this page</div>
-                <div className="muted">{paidView ? "Total paid" : "All in one PDF"}</div>
+            <li className="bg-[#f7f9fc]/80 px-5 py-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="eyebrow">{paidView ? "Total paid" : "This page"} · {list.length} claim{list.length > 1 ? "s" : ""}</span>
+                <span className="money text-[22px]">{dollars(pageTotal)}</span>
               </div>
-              <div className="text-lg font-bold tabular-nums">{dollars(pageTotal)}</div>
-              <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all" primary />
-              {!paidView && !needsSetup && (
-                <div className="flex basis-full justify-end">
-                  <PaidButton ids={ids} paid label="Mark all paid"
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                {!paidView && !needsSetup && (
+                  <PaidButton ids={ids} paid label="Mark all paid" small
                     confirmText={`Mark ${list.length === 1 ? "this claim" : `all ${list.length} claims on this page`} as paid (${dollars(pageTotal)})? ${list.length === 1 ? "It moves" : "They move"} to Paid claims.`} />
-                </div>
-              )}
+                )}
+                <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all as one PDF" primary />
+              </div>
             </li>
           </ul>
           {pages > 1 && (
             <nav className="flex items-center justify-between">
-              {page > 1 ? <Link href={link(page - 1)} className="btn">← Newer</Link> : <span />}
+              {page > 1 ? <Link href={link(page - 1)} className="btn btn-sm">← Newer</Link> : <span />}
               <span className="muted">Page {page} of {pages}</span>
-              {page < pages ? <Link href={link(page + 1)} className="btn">Older →</Link> : <span />}
+              {page < pages ? <Link href={link(page + 1)} className="btn btn-sm">Older →</Link> : <span />}
             </nav>
           )}
         </>
