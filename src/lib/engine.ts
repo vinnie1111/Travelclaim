@@ -129,7 +129,7 @@ export function buildStops(jobs: Job[], rules: Rules) {
   const stops: Stop[] = [], skipped: Job[] = [];
   for (const j of jobs) {
     if (rules.skipRectifications && j.rectification) { skipped.push(j); continue; }
-    const key = norm(j.address || j.suburb);
+    const key = placeKey(j.address || j.suburb); // "Lot 7109, 95 Woods Rd" and "95 Woods Road" are the same site
     if (!key) continue;
     // Jobs one after another at the same address are one stop. Going back to a site later in the day is a new stop.
     const prev = stops[stops.length - 1];

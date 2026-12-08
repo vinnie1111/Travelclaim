@@ -124,6 +124,11 @@ describe("return visits", () => {
   it("same address one after another = one stop", () => {
     expect(computeClaim([job(A), job(A), job(B)], yard, STAR_ROUTES).stops.length).toBe(2);
   });
+  it("the same site read two ways (with/without the lot, Road/Rd) is still one stop", () => {
+    const r = computeClaim([job({ address: "Lot 7109, 95 Woods Rd, Truganina", suburb: "Truganina" }), job({ address: "95 Woods Road, Truganina", suburb: "Truganina" })], yard, STAR_ROUTES);
+    expect(r.stops.length).toBe(1);
+    expect(r.amountCents).toBe(7100);
+  });
   it("going back to a site later in the day (A > B > A) is its own stop", () => {
     const r = computeClaim([job(A), job(B), job(A)], yard, STAR_ROUTES);
     expect(r.stops.map(s => s.suburb)).toEqual(["Werribee", "Tarneit", "Werribee"]);
