@@ -52,7 +52,7 @@ create table public.claims (
   result jsonb not null,          -- legs, totals and ticks from the engine
   rules jsonb not null,           -- the rules used, frozen at the time of the claim
   amount_cents int not null,
-  screenshot_path text,           -- in the "run-sheets" bucket
+  screenshot_path text,           -- no longer used: run sheet screenshots are read, then dropped (never stored)
   pdf_path text,                  -- in the "claims" bucket
   paid_at timestamptz,            -- set when the contractor marks it paid (moves it to Paid claims)
   created_at timestamptz not null default now()

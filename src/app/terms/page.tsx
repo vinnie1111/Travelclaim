@@ -35,7 +35,8 @@ export default function Terms() {
       <p>By adding your signature, you allow TravelClaim to place it on <b>your own</b> claim forms when you make a claim. It is not used for anything else. You can replace it at any time on your Profile page.</p>
 
       <h2>8. What you upload</h2>
-      <p>Only upload your own run sheets and information you are allowed to share. You keep ownership of what you upload, and you let us store and process it to provide the app, as explained in the <a href="/privacy">Privacy Policy</a>.</p>
+      <p>Only upload your own run sheets and information you are allowed to share. You keep ownership of what you upload, and you let us process it to provide the app, as explained in the <a href="/privacy">Privacy Policy</a>.</p>
+      <p><b>Run sheet screenshots are read and then deleted straight away. They are never stored.</b> We keep only what the claim needs: the work date, and each job&apos;s number, builder, site address, suburb, products, install or dismantle, and whether it is a rectification. Contact names, phone numbers and any other details on the run sheet are never saved.</p>
 
       <h2>9. Fair use</h2>
       <p>Don&apos;t misuse the app: no fake or altered run sheets, no false claims, no trying to see other people&apos;s information, and no trying to break, overload or copy the app.</p>

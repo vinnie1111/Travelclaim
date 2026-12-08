@@ -17,7 +17,7 @@ export default function Privacy() {
         <li><b>Your login:</b> your name, email address and password. Passwords are stored scrambled (hashed), so nobody can read them, including us.</li>
         <li><b>Your claim details:</b> the name and company you put on your forms, your sales manager&apos;s name, and your yard address.</li>
         <li><b>Your signature:</b> the picture of your signature you upload or draw.</li>
-        <li><b>Run sheet screenshots:</b> the pictures you upload. These show job numbers, site addresses, builder names, products and dates.</li>
+        <li><b>Job details from your run sheet:</b> the work date, and for each job its job number, builder, site address, suburb, products, install or dismantle, and whether it is a rectification. The screenshot itself is <b>not</b> kept (see below).</li>
         <li><b>Your claims:</b> each claim&apos;s date, stops, legs, minutes, amount, whether it has been paid, and the filled-in claim form.</li>
         <li><b>Basic technical information:</b> a sign-in cookie that keeps you logged in, and standard server logs (such as the time of a request and your device&apos;s internet address) kept by our hosting providers for security and fixing faults.</li>
       </ul>
@@ -34,14 +34,21 @@ export default function Privacy() {
       <h2>Your signature</h2>
       <p>Your signature is <b>only</b> used to sign your own claim forms in TravelClaim. We never use it for anything else, never put it on anyone else&apos;s form and never share it on its own. You can replace it any time on your Profile page.</p>
 
-      <h2>How run sheets are read</h2>
-      <p>When you upload a screenshot, it is sent to Claude, an AI service made by Anthropic, which reads the jobs off the picture. Claude is also used to estimate drive times for new routes, using suburb and street names only. Anthropic processes this for us under its commercial terms, which say it does not use this information to train its AI models and keeps it only for a limited time. The screenshot is then saved with your claim so it can be checked later.</p>
+      <h2>Run sheet screenshots are read, then deleted</h2>
+      <p>We do <b>not</b> keep your run sheet screenshots. When you upload one:</p>
+      <ul>
+        <li>It goes over an encrypted connection to our server, which holds it in memory only while it is being read. It is never saved to our storage or database.</li>
+        <li>Our server sends it to Claude, an AI service made by Anthropic, which reads the jobs off the picture.</li>
+        <li>We save only the job details listed above. <b>Contact names, phone numbers, notes and anything else on the screenshot are never stored.</b></li>
+        <li>The picture is then thrown away.</li>
+      </ul>
+      <p>Anthropic handles the screenshot for us under its commercial terms, which say it does not use it to train its AI models. Anthropic may keep a copy for a limited time, for example to check for misuse, and then deletes it. Claude is also used to estimate drive times for new routes, using suburb and street names only.</p>
 
       <h2>Where your information is stored</h2>
       <ul>
-        <li><b>Supabase</b> stores your login, details, signature, screenshots and claims in its Sydney, Australia data centre.</li>
+        <li><b>Supabase</b> stores your login, details, signature, job details and claims in its Sydney, Australia data centre.</li>
         <li><b>Vercel</b> runs the website, from its Sydney servers where possible.</li>
-        <li><b>Anthropic</b> reads run sheet screenshots, as explained above.</li>
+        <li><b>Anthropic</b> reads run sheet screenshots, as explained above. It does not store them for us.</li>
       </ul>
       <p>Vercel and Anthropic are based in the United States, so some information (such as a screenshot being read, or server logs) may be handled overseas. We choose providers that protect information to a standard similar to Australian law.</p>
 
@@ -59,7 +66,7 @@ export default function Privacy() {
       <p>If TravelClaim, or the running of it for your company, is sold or handed over to another business (for example, the company you work with), your information may be transferred to that business so the service can keep running. They will have to look after it in line with this policy, and we will let you know before it happens.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have a login, so you have your claim history. If you or your company admin remove your login, or you ask us to delete your information, we delete your details, signature, screenshots and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
+      <p>We keep your information while you have a login, so you have your claim history. If you or your company admin remove your login, or you ask us to delete your information, we delete your details, signature, job details and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
 
       <h2>Keeping it safe</h2>
       <p>Your information is sent over encrypted connections and stored in private storage. Database rules mean each person only sees their own claims, and only admins see their own company&apos;s team. No system is perfectly secure, but if a data breach is likely to cause you serious harm, we will tell you and do what the law requires.</p>
