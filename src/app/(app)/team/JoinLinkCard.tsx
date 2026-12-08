@@ -2,10 +2,10 @@
 import { useState } from "react";
 
 /** The company's shared join link: one link for everyone, approve each person after. */
-export default function JoinLinkCard({ link, company, renew }: { link: string; company: string; renew: () => Promise<void> }) {
+export default function JoinLinkCard({ link, renew }: { link: string; renew: () => Promise<void> }) {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const text = `Join ${company} on TravelClaim for your travel claims. Tap the link and make your login:`;
+  const text = "Join the team on TravelClaim for your travel claims. Tap the link and make your login:";
 
   async function copy() {
     try { await navigator.clipboard.writeText(`${text} ${link}`); setCopied(true); setTimeout(() => setCopied(false), 2500); }

@@ -42,7 +42,7 @@ export default async function Team() {
     <div className="space-y-8">
       <div>
         <h1 className="title">Team</h1>
-        <p className="muted mt-1.5">Bring subbies into {company.name}. They choose their own password and only see their own claims.</p>
+        <p className="muted mt-1.5">Bring subbies into your team. They choose their own password and only see their own claims.</p>
       </div>
 
       {waiting.length > 0 && (
@@ -72,7 +72,7 @@ export default async function Team() {
       {problem ? <p className="error">{problem}</p> : (
         <>
           {joinLink
-            ? <JoinLinkCard link={joinLink} company={company.name} renew={newJoinLink} />
+            ? <JoinLinkCard link={joinLink} renew={newJoinLink} />
             : <p className="note">For a shared join link, run <code>supabase/fix-05-join-link.sql</code> once in Supabase &gt; SQL Editor.</p>}
           <InviteForm />
         </>

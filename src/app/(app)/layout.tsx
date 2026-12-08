@@ -23,7 +23,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="font-display ml-1.5 hidden text-[15px] font-bold tracking-[-0.02em] sm:inline">Travel<span className="text-accent">Claim</span></span>
           <NavLinks admin={profile.role === "admin"} waiting={waiting} />
         </div>
-        <p className="sr-only">{company.name}</p>
       </header>
       <main className="mx-auto max-w-2xl px-4 pt-7 pb-16">{children}</main>
       <InstallTip />

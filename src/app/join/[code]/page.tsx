@@ -13,7 +13,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
       <div className="mb-8">
         <a href="/welcome"><Brand /></a>
-        <h1 className="title mt-8">{company ? `Join ${company.name}` : "Link not working"}</h1>
+        <h1 className="title mt-8">{company ? "Join your team on TravelClaim" : "Link not working"}</h1>
         <p className="muted mt-1.5">
           {company
             ? "Make your login for travel claims. You can start once you've been approved."
