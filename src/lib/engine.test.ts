@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, type Job } from "./engine";
+import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, queryExtra, type Job } from "./engine";
 import { STAR_ROUTES } from "./star-routes";
 
 export const yard = { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb VIC 3219" };
@@ -136,5 +136,18 @@ describe("return visits", () => {
   });
   it("a rectification in between doesn't split a stop", () => {
     expect(computeClaim([job(A), job({ ...B, rectification: true }), job(A)], yard, STAR_ROUTES).stops.length).toBe(1);
+  });
+});
+
+describe("leg queries", () => {
+  it("pays every extra minute on a leg already over 30", () => {
+    expect(queryExtra(67, 25)).toEqual({ newMins: 92, paidMins: 25, cents: 2500 });
+  });
+  it("pays only the part over 30 on a short leg", () => {
+    expect(queryExtra(21, 15)).toEqual({ newMins: 36, paidMins: 6, cents: 600 });
+    expect(queryExtra(21, 5)).toEqual({ newMins: 26, paidMins: 0, cents: 0 });
+  });
+  it("uses the claim's own rules", () => {
+    expect(queryExtra(40, 10, { ...DEFAULT_RULES, centsPerMin: 150 }).cents).toBe(1500);
   });
 });

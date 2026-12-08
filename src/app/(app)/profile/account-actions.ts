@@ -38,7 +38,7 @@ export async function deleteMyAccount(_: DeleteResult, fd: FormData): Promise<De
   }
 
   // Files first (the database can't delete them), then the login: claims and profile go with it.
-  for (const bucket of ["claims", "signatures", "run-sheets"]) {
+  for (const bucket of ["claims", "signatures", "run-sheets", "query-proof"]) {
     const files = await allFiles(admin, bucket, user.id);
     for (let i = 0; i < files.length; i += 100) await admin.storage.from(bucket).remove(files.slice(i, i + 100));
   }

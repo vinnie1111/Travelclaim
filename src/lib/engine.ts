@@ -192,3 +192,14 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
 }
 
 export const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
+
+/** A queried leg (e.g. a big traffic jam the saved time didn't know about): how many more paid minutes,
+ *  and how much more money, if the office approves extra minutes on top of the leg's claimed minutes.
+ *  A leg that was 30 minutes or less only pays the part that goes over the free minutes. */
+export function queryExtra(legMins: number, extraMins: number, rules: Rules = DEFAULT_RULES) {
+  const base = Math.max(0, Math.round(legMins)), extra = Math.max(0, Math.round(extraMins));
+  const before = Math.max(0, base - rules.freeMinsPerLeg);
+  const after = Math.max(0, base + extra - rules.freeMinsPerLeg);
+  const paidMins = after - before;
+  return { newMins: base + extra, paidMins, cents: paidMins * rules.centsPerMin };
+}

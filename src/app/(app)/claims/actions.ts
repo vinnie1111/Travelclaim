@@ -8,11 +8,14 @@ export async function deleteClaims(ids: string[]) {
   if (!ids.length) return { error: "No claims picked." };
   const { data: rows } = await supabase.from("claims").select("id, pdf_path, screenshot_path").in("id", ids.slice(0, 31)).eq("user_id", user.id);
   if (!rows?.length) return { error: "Claim not found." };
+  // Proof pictures for leg queries on these claims go too (none before fix-11 SQL).
+  const { data: proofs } = await supabase.from("leg_queries").select("proof_path").in("claim_id", rows.map(r => r.id)).eq("user_id", user.id);
   const { error } = await supabase.from("claims").delete().in("id", rows.map(r => r.id)).eq("user_id", user.id);
   if (error) return { error: "Couldn't delete: " + error.message };
   const pdfs = rows.map(r => r.pdf_path).filter(Boolean), shots = rows.map(r => r.screenshot_path).filter(Boolean);
   if (pdfs.length) await supabase.storage.from("claims").remove(pdfs);
   if (shots.length) await supabase.storage.from("run-sheets").remove(shots);
+  if (proofs?.length) await supabase.storage.from("query-proof").remove(proofs.map(q => q.proof_path));
   revalidatePath("/", "layout"); // every claims screen, so the page updates without a second trip
   return { ok: true };
 }

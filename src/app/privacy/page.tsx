@@ -18,6 +18,7 @@ export default function Privacy() {
         <li><b>Your claim details:</b> the name and company you put on your forms, your sales manager&apos;s name, and your yard address.</li>
         <li><b>Your signature:</b> the picture of your signature you upload or draw.</li>
         <li><b>Job details from your run sheet:</b> the work date, and for each job its job number, builder, site address, suburb, products, install or dismantle, and whether it is a rectification. The screenshot itself is <b>not</b> kept (see below).</li>
+        <li><b>Leg queries:</b> if you query a leg, the extra minutes, what you wrote about the delay and the proof picture you add (for example a Google Maps Timeline or traffic report screenshot). Only you and your company admin can see them. They are deleted with the claim.</li>
         <li><b>Your claims:</b> each claim&apos;s date, stops, legs, minutes, amount, whether it has been paid, and the filled-in claim form.</li>
         <li><b>Basic technical information:</b> a sign-in cookie that keeps you logged in, and standard server logs (such as the time of a request and your device&apos;s internet address) kept by our hosting providers for security and fixing faults.</li>
       </ul>
@@ -68,7 +69,7 @@ export default function Privacy() {
       <p>If TravelClaim, or the running of it for your company, is sold or handed over to another business (for example, the company you work with), your information may be transferred to that business so the service can keep running. They will have to look after it in line with this policy, and we will let you know before it happens.</p>
 
       <h2>How long we keep it</h2>
-      <p>We keep your information while you have a login, so you have your claim history. If you use <b>Delete my account</b> on your Profile page, your login, details, signature, job details, claims and claim forms are deleted straight away. If your company admin removes your login, or you ask us to delete your information, we delete your details, signature, job details and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
+      <p>We keep your information while you have a login, so you have your claim history. If you use <b>Delete my account</b> on your Profile page, your login, details, signature, job details, claims, claim forms and leg query pictures are deleted straight away. If your company admin removes your login, or you ask us to delete your information, we delete your details, signature, job details and claims within 30 days, unless the law requires us to keep something longer. Keep your own copy of any claim you need before asking for deletion.</p>
 
       <h2>Keeping it safe</h2>
       <p>Your information is sent over encrypted connections and stored in private storage. Database rules mean each person only sees their own claims, and only admins see their own company&apos;s team. No system is perfectly secure, but if a data breach is likely to cause you serious harm, we will tell you and do what the law requires.</p>

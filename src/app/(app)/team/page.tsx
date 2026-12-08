@@ -7,11 +7,13 @@ import PersonActions from "./PersonActions";
 import JoinLinkCard from "./JoinLinkCard";
 import ApproveButtons from "./ApproveButtons";
 import ClaimsEmailCard from "./ClaimsEmailCard";
+import QueryDecide from "./QueryDecide";
+import { DEFAULT_RULES, dollars, queryExtra, type Rules } from "@/lib/engine";
 
 interface Person { id: string; name: string; email: string; role: string; pending: boolean; you: boolean }
 
 export default async function Team() {
-  const { profile, company, user } = await getContext();
+  const { supabase, profile, company, user } = await getContext();
   if (profile.role !== "admin") redirect("/");
   const admin = supabaseAdmin();
 
@@ -39,6 +41,17 @@ export default async function Team() {
     }
   }
   const pending = people.filter(p => p.pending).length;
+
+  // Leg queries waiting for a decision (table exists after supabase/fix-11-leg-queries.sql).
+  const { data: qRows } = await supabase.from("leg_queries").select("*, claim:claims(work_date, rules)")
+    .eq("company_id", company.id).eq("status", "pending").order("created_at").limit(50);
+  const nameOf = new Map([...people, ...waiting].map(p => [p.id, p.name || p.email]));
+  const queries = await Promise.all((qRows ?? []).map(async q => {
+    const proof = admin ? (await admin.storage.from("query-proof").createSignedUrl(q.proof_path, 3600)).data?.signedUrl ?? null : null;
+    const rules: Rules = { ...DEFAULT_RULES, ...((q.claim?.rules ?? {}) as Partial<Rules>) };
+    const day = q.claim?.work_date ? new Date(q.claim.work_date + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) : "";
+    return { ...q, who: nameOf.get(q.user_id) || "A subbie", day, proof, x: queryExtra(q.leg_mins, q.extra_mins, rules) };
+  }));
   const joinLink = company.join_code ? await joinLinkFor(company.join_code) : null;
 
   return (
@@ -69,6 +82,36 @@ export default async function Team() {
             ))}
           </ul>
           <p className="muted">Joined with your join link. Approve the people you know. Reject deletes their login.</p>
+        </section>
+      )}
+
+      {queries.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="subtitle">Queried legs</h2>
+            <p className="eyebrow text-amber-700">{queries.length} to check</p>
+          </div>
+          <ul className="card divide-y divide-line ring-2 ring-amber-200/70">
+            {queries.map(q => (
+              <li key={q.id} className="space-y-2 p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-semibold">{q.who}</p>
+                  <p className="text-sm text-ink-soft">{q.day}</p>
+                </div>
+                <p className="text-[15px] leading-snug">{q.leg_label}</p>
+                <p className="text-sm text-ink-soft">Saved time {q.leg_mins} min · asks +{q.extra_mins} min{q.x.cents > 0 ? ` · ${dollars(q.x.cents)} more` : " · still under the free minutes"}</p>
+                <p className="text-sm text-ink-soft/80">&ldquo;{q.reason}&rdquo;</p>
+                {q.proof
+                  ? <a href={q.proof} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-line">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={q.proof} alt="Proof picture" className="max-h-56 w-full object-cover object-top" />
+                    </a>
+                  : <p className="note">The proof picture needs SUPABASE_SECRET_KEY in Vercel.</p>}
+                <QueryDecide id={q.id} />
+              </li>
+            ))}
+          </ul>
+          <p className="muted">Approved minutes are paid on top of the claim. The subbie sees your answer on their claim.</p>
         </section>
       )}
 
