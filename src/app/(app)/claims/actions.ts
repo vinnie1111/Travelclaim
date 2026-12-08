@@ -2,17 +2,23 @@
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/data";
 
-// Delete one of your own claims, plus its PDF and run sheet screenshot.
-export async function deleteClaim(id: string) {
+// Delete your own claims (one, or a whole page with "Delete all"), plus their PDFs and run sheet screenshots.
+export async function deleteClaims(ids: string[]) {
   const { supabase, user } = await getContext();
-  const { data: c } = await supabase.from("claims").select("pdf_path, screenshot_path").eq("id", id).eq("user_id", user.id).maybeSingle();
-  if (!c) return { error: "Claim not found." };
-  const { error } = await supabase.from("claims").delete().eq("id", id).eq("user_id", user.id);
-  if (error) return { error: "Couldn't delete the claim: " + error.message };
-  if (c.pdf_path) await supabase.storage.from("claims").remove([c.pdf_path]);
-  if (c.screenshot_path) await supabase.storage.from("run-sheets").remove([c.screenshot_path]);
+  if (!ids.length) return { error: "No claims picked." };
+  const { data: rows } = await supabase.from("claims").select("id, pdf_path, screenshot_path").in("id", ids.slice(0, 31)).eq("user_id", user.id);
+  if (!rows?.length) return { error: "Claim not found." };
+  const { error } = await supabase.from("claims").delete().in("id", rows.map(r => r.id)).eq("user_id", user.id);
+  if (error) return { error: "Couldn't delete: " + error.message };
+  const pdfs = rows.map(r => r.pdf_path).filter(Boolean), shots = rows.map(r => r.screenshot_path).filter(Boolean);
+  if (pdfs.length) await supabase.storage.from("claims").remove(pdfs);
+  if (shots.length) await supabase.storage.from("run-sheets").remove(shots);
   revalidatePath("/");
   return { ok: true };
+}
+
+export async function deleteClaim(id: string) {
+  return deleteClaims([id]);
 }
 
 // Mark claims as paid (moves them to Paid claims), or move them back to "To be paid".

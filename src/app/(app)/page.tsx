@@ -3,7 +3,7 @@ import { getContext, profileComplete } from "@/lib/data";
 import { dollars } from "@/lib/engine";
 import { claimFileName } from "@/lib/names";
 import SendPdf from "@/components/SendPdf";
-import { DeleteClaim, PaidButton } from "@/components/ClaimActions";
+import { DeleteAll, DeleteClaim, PaidButton } from "@/components/ClaimActions";
 
 const PER_PAGE = 7; // one week of claims per page
 
@@ -120,6 +120,9 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                     confirmText={`Mark ${list.length === 1 ? "this claim" : `all ${list.length} claims on this page`} as paid (${dollars(pageTotal)})? ${list.length === 1 ? "It moves" : "They move"} to Paid claims.`} />
                 )}
                 <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all as one PDF" primary />
+              </div>
+              <div className="mt-3 flex justify-center border-t border-line/70 pt-2">
+                <DeleteAll ids={ids} total={dollars(pageTotal)} />
               </div>
             </li>
           </ul>
