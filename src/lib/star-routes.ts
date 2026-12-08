@@ -14,8 +14,11 @@ export const STAR_ROUTES: Route[] = [
   { from: "Newcomb", to: "Balwyn North", km: 91, peakMins: 115, twoWay: false },
   { from: "Balwyn North", to: "Ringwood", km: 16, peakMins: 28, twoWay: false },
   { from: "Ringwood", to: "Newcomb", km: 107, peakMins: 130, twoWay: false },
-  { from: "Newcomb", to: "Truganina", km: 60, peakMins: 67, twoWay: false },
-  { from: "Truganina", to: "Newcomb", km: 63, peakMins: 70, twoWay: false },
+  // Truganina is too big for one suburb-wide time: these are for the Woods Rd site (3 Dec) and Stockwhip Dr site (8 Dec).
+  { from: "Newcomb", to: "95 Woods Rd, Truganina", km: 60, peakMins: 67, twoWay: false },
+  { from: "95 Woods Rd, Truganina", to: "Newcomb", km: 63, peakMins: 70, twoWay: false },
+  { from: "2 Torenia Dr, Tarneit", to: "14 Stockwhip Dr, Truganina", km: 12, peakMins: 22, twoWay: false },
+  { from: "14 Stockwhip Dr, Truganina", to: "Newcomb", km: 75, peakMins: 78, twoWay: false },
   { from: "Werribee", to: "Manor Lakes", km: 9, peakMins: 18, twoWay: false },
   { from: "Manor Lakes", to: "Fraser Rise", km: 40, peakMins: 52, twoWay: false },
   { from: "Fraser Rise", to: "Newcomb", km: 85, peakMins: 95, twoWay: false },

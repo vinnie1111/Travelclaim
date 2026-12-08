@@ -174,8 +174,9 @@ from public.companies c, (values
   ('Werribee','Tarneit',13,27,false), ('Deanside','Weir Views',18,28,false),
   ('Weir Views','Newcomb',67,78,false), ('Deanside','Newcomb',83,85,false),
   ('Newcomb','Balwyn North',91,115,false), ('Balwyn North','Ringwood',16,28,false),
-  ('Ringwood','Newcomb',107,130,false), ('Newcomb','Truganina',60,67,false),
-  ('Truganina','Newcomb',63,70,false), ('Werribee','Manor Lakes',9,18,false),
+  ('Ringwood','Newcomb',107,130,false), ('Newcomb','95 Woods Rd, Truganina',60,67,false),
+  ('95 Woods Rd, Truganina','Newcomb',63,70,false), ('2 Torenia Dr, Tarneit','14 Stockwhip Dr, Truganina',12,22,false),
+  ('14 Stockwhip Dr, Truganina','Newcomb',75,78,false), ('Werribee','Manor Lakes',9,18,false),
   ('Manor Lakes','Fraser Rise',40,52,false), ('Fraser Rise','Newcomb',85,95,false)
 ) as r(f, t, km, m, two)
 where c.slug = 'star';

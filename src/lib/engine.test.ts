@@ -84,6 +84,34 @@ describe("same-suburb hops (9 Nov: two Tarneit stops, two Manor Lakes stops)", (
   });
 });
 
+describe("big suburbs (8 Dec: Stockwhip Dr is 12 km from the Woods Rd site, both Truganina)", () => {
+  const stockwhip = [job({ address: "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", suburb: "Truganina" })];
+  it("08/12 legs match the claim form", () => {
+    const r = computeClaim(day("2026-12-08").jobs, yard, STAR_ROUTES);
+    expect(r.legs.map(l => [l.label, l.km, l.mins, l.plus])).toEqual([
+      ["Yard (Newcomb) > Tarneit", 63, 67, 37],
+      ["Tarneit > Truganina", 12, 21, 0],
+      ["Truganina > Yard (Newcomb)", 75, 74, 44],
+    ]);
+  });
+  it("matches a saved address however the run sheet spells it", () => {
+    expect(computeClaim(stockwhip, yard, STAR_ROUTES).legs[1].km).toBe(75);
+  });
+  it("an estimate for one street never stands in for the whole suburb", () => {
+    const routes = [...STAR_ROUTES.filter(r => !r.from.includes("Stockwhip")),
+      { from: "Truganina", to: "Newcomb", km: 63, peakMins: 70, twoWay: false, source: "estimated" }];
+    const r = computeClaim(stockwhip, yard, routes);
+    expect(r.missing.map(l => [l.label, l.fromKey, l.toKey])).toEqual([
+      ["Yard (Newcomb) > Truganina", "Newcomb", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029"],
+      ["Truganina > Yard (Newcomb)", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", "Newcomb"],
+    ]);
+  });
+  it("a suburb-wide route a person set still applies to any street", () => {
+    const r = computeClaim(stockwhip, yard, [...STAR_ROUTES, { from: "Newcomb", to: "Truganina", km: 70, peakMins: 80, twoWay: false, source: "saved" }]);
+    expect(r.legs[0].km).toBe(70);
+  });
+});
+
 describe("return visits", () => {
   const A = { address: "2 Craigavon Dr, Werribee", suburb: "Werribee" }, B = { address: "3 Tista Cl, Tarneit", suburb: "Tarneit" };
   it("same address one after another = one stop", () => {

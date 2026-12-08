@@ -31,11 +31,12 @@ export const DEFAULT_RULES: Rules = {
 };
 
 export interface Route {
-  from: string;      // suburb (or yard suburb)
+  from: string;      // a suburb (suburb-wide route), a street address, or the yard suburb
   to: string;
   km: number;
   peakMins: number;  // peak-traffic minutes, before the time factor
   twoWay: boolean;
+  source?: string;   // "reference" | "saved" | "estimated". Estimated routes only ever match their exact addresses.
 }
 
 export interface Yard { suburb: string; address: string }
@@ -48,6 +49,7 @@ export interface Leg {
   mins: number | null;  // after the time factor
   plus: number | null;  // paid minutes on this leg
   fromAddress?: string; toAddress?: string;
+  fromKey?: string; toKey?: string; // where a new estimate for this leg is saved (street address, or the yard suburb)
   local?: boolean;      // both ends in the same suburb (routes saved by street address)
   guessed?: boolean;    // same-suburb hop with no saved route yet: uses LOCAL_HOP until one is estimated
 }
@@ -79,11 +81,25 @@ export const formJobNo = (n: string) =>
 /** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
 export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
 
+const STREET_WORDS: [RegExp, string][] = [
+  [/\bdrive\b/g, "dr"], [/\broad\b/g, "rd"], [/\bstreet\b/g, "st"], [/\bcourt\b/g, "ct"], [/\bavenue\b|\bav\b/g, "ave"],
+  [/\bcrescent\b/g, "cres"], [/\bplace\b/g, "pl"], [/\bclose\b/g, "cl"], [/\bboulevard\b|\bbvd\b/g, "blvd"],
+  [/\bparade\b/g, "pde"], [/\bhighway\b/g, "hwy"], [/\bterrace\b/g, "tce"], [/\blane\b/g, "ln"], [/\bcircuit\b/g, "cct"],
+];
+
+/** Compare places loosely: "Lot 7109, 95 Woods Road, Truganina VIC 3029" matches "95 Woods Rd, Truganina". */
+export function placeKey(s: string) {
+  let t = (s || "").toLowerCase().replace(/^\s*lot\s*[\w-]+\s*,?\s*/, "");
+  t = t.replace(/[\s,]*(vic(toria)?)?[\s,]*3\d{3}\s*$/, "").replace(/[\s,]*vic(toria)?\s*$/, "");
+  for (const [re, short] of STREET_WORDS) t = t.replace(re, short);
+  return norm(t);
+}
+
 export function findRoute(routes: Route[], from: string, to: string): Route | null {
-  const a = norm(from), b = norm(to);
+  const a = placeKey(from), b = placeKey(to);
   return (
-    routes.find(r => norm(r.from) === a && norm(r.to) === b) ||
-    routes.find(r => r.twoWay && norm(r.from) === b && norm(r.to) === a) ||
+    routes.find(r => placeKey(r.from) === a && placeKey(r.to) === b) ||
+    routes.find(r => r.twoWay && placeKey(r.from) === b && placeKey(r.to) === a) ||
     null
   );
 }
@@ -125,11 +141,16 @@ export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Ru
       // Same suburb (e.g. two streets in Tarneit): a suburb-to-suburb route makes no sense, so match by street address,
       // and never hold the claim up: use a short local hop until the real one has been estimated.
       const local = norm(a.suburb) === norm(b.suburb);
-      const found = local ? findRoute(routes, a.address, b.address) : findRoute(routes, a.suburb, b.suburb);
+      // A route saved for these exact addresses wins (the yard end is its suburb). Otherwise a suburb-wide route,
+      // but only one a person set (reference list or typed in): an estimate for one street in a big suburb like
+      // Truganina can be 10+ km out for another street, so estimates never stand in for a whole suburb.
+      const fromKey = a.yard && !local ? a.suburb : a.address, toKey = b.yard && !local ? b.suburb : b.address;
+      const found = findRoute(routes, fromKey, toKey)
+        ?? (local ? null : findRoute(routes.filter(x => x.source !== "estimated"), a.suburb, b.suburb));
       const r = found ?? (local ? LOCAL_HOP : null);
       const mins = r ? factorMins(r.peakMins, rules.timeFactorPct) : null;
       legs.push({
-        from: a.suburb, to: b.suburb, label, fromAddress: a.address, toAddress: b.address,
+        from: a.suburb, to: b.suburb, label, fromAddress: a.address, toAddress: b.address, fromKey, toKey,
         km: r ? r.km : null, peakMins: r ? r.peakMins : null,
         mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
         ...(local ? { local: true, guessed: !found } : {}),
