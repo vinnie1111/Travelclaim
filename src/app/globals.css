@@ -58,3 +58,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-i
 @keyframes tc-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes tc-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { [role="dialog"], .skeleton { animation: none !important; } }
+
+/* Privacy Policy and Terms of Use: plain, readable long text. */
+@layer components {
+  .legal h2 { @apply font-display mt-8 mb-2 text-[18px] font-bold tracking-[-0.015em] first:mt-0; }
+  .legal p { @apply mt-2 text-[15px] leading-relaxed; }
+  .legal ul { @apply mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed; }
+  .legal a { @apply font-semibold text-accent underline-offset-2 hover:underline; }
+  .legal b { @apply font-semibold; }
+}

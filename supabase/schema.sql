@@ -23,6 +23,8 @@ create table public.profiles (
   yard_address text not null default '',
   yard_suburb text not null default '',        -- e.g. Newcomb (used to match routes)
   signature_path text,                         -- in the "signatures" bucket
+  terms_accepted_at timestamptz,                -- when they ticked "I agree" (join link or invite)
+  terms_version text,                          -- which version of the Terms/Privacy they agreed to
   updated_at timestamptz not null default now()
 );
 
@@ -104,7 +106,11 @@ grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.routes to authenticated;
 grant select, insert, delete on public.claims to authenticated;
 grant update (paid_at) on public.claims to authenticated;  -- only the paid date can change
+create or replace function public.accept_terms(version text) returns void
+language sql security definer set search_path = public as
+$$ update public.profiles set terms_accepted_at = now(), terms_version = left(version, 20) where id = auth.uid() $$;
 grant execute on function public.my_company(), public.is_admin(), public.ensure_profile() to authenticated;
+grant execute on function public.accept_terms(text) to authenticated;
 -- The server (secret key) runs the Team page: it lists a company's people and files invites into it.
 grant usage on schema public to service_role;
 grant select on public.companies to service_role;

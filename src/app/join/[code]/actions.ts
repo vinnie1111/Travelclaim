@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 export type JoinResult = { error: string } | null;
 
@@ -16,12 +17,14 @@ export async function join(_: JoinResult, fd: FormData): Promise<JoinResult> {
   if (!name) return { error: "Add your name so they know who you are." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That doesn't look like an email address." };
   if (password.length < 8) return { error: "Use at least 8 characters for your password." };
+  if (fd.get("agree") !== "yes") return { error: "Tick the box to agree to the Terms of Use and Privacy Policy." };
+  const agreedAt = new Date().toISOString();
 
   const { data: company } = await admin.from("companies").select("id").eq("join_code", code).maybeSingle();
   if (!company) return { error: "This join link has been replaced. Ask for the new one." };
 
   const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { password_set: true, joined_by_link: true },
+    email, password, email_confirm: true, user_metadata: { password_set: true, joined_by_link: true, terms_accepted_at: agreedAt, terms_version: LEGAL_VERSION },
   });
   if (error || !data.user) {
     if (/already|registered|exists/i.test(error?.message ?? "")) return { error: "That email already has a login. Sign in instead." };
@@ -36,6 +39,8 @@ export async function join(_: JoinResult, fd: FormData): Promise<JoinResult> {
     await admin.auth.admin.deleteUser(data.user.id);
     return { error: "Joining isn't fully set up yet. Ask the person who sent you the link." };
   }
+  // Separate step, so joining still works before supabase/fix-06-terms.sql has been run (it's also in the login's details).
+  await admin.from("profiles").update({ terms_accepted_at: agreedAt, terms_version: LEGAL_VERSION }).eq("id", data.user.id);
   const supabase = await supabaseServer();
   await supabase.auth.signInWithPassword({ email, password });
   redirect("/pending");

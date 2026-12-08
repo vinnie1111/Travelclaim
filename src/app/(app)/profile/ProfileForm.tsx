@@ -135,6 +135,7 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
             </div>
           </div>
         )}
+        <p className="mt-2 text-xs text-ink-soft">Your signature is only used to sign your own claim forms. <a href="/privacy" className="font-semibold text-accent">Privacy</a></p>
       </div>
 
       {msg && <p className={msg.ok ? "note" : "error"}>{msg.text}</p>}

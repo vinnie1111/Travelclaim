@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import Brand from "@/components/Brand";
 import SignOut from "@/components/SignOut";
+import LegalLinks from "@/components/LegalLinks";
 
 /** Joined with the shared link: waiting for a company admin to approve. */
 export default async function Pending() {
@@ -27,6 +28,7 @@ export default async function Pending() {
         <a href="/pending" className="btn btn-primary min-h-12 w-full text-base">Check again</a>
         <div className="flex justify-center text-sm font-semibold"><SignOut /></div>
       </div>
+      <LegalLinks className="mt-8" />
     </main>
   );
 }

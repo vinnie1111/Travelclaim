@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import AgreeBox from "@/components/AgreeBox";
+import LegalLinks from "@/components/LegalLinks";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 /** After an invite or password link: choose a password, then carry on into the app. */
 export default function SetPassword() {
@@ -14,6 +17,7 @@ export default function SetPassword() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -39,8 +43,13 @@ export default function SetPassword() {
     setError("");
     if (password.length < 8) return setError("Use at least 8 characters.");
     if (password !== again) return setError("The two passwords don't match.");
+    if (isNew && !agree) return setError("Tick the box to agree to the Terms of Use and Privacy Policy.");
     setBusy(true);
-    const { error } = await supabaseBrowser().auth.updateUser({ password, data: { password_set: true } });
+    const supabase = supabaseBrowser();
+    const agreed = isNew ? { terms_accepted_at: new Date().toISOString(), terms_version: LEGAL_VERSION } : {};
+    const { error } = await supabase.auth.updateUser({ password, data: { password_set: true, ...agreed } });
+    // The database stamps the time itself. Ignored if supabase/fix-06-terms.sql hasn't been run yet.
+    if (!error && isNew) await supabase.rpc("accept_terms", { version: LEGAL_VERSION });
     setBusy(false);
     if (error) return setError(/same|different/i.test(error.message) ? "That's your old password. Pick a new one." : /weak|short|characters/i.test(error.message) ? "That password is too easy to guess. Try a longer one." : "Couldn't save your password. Try again.");
     router.replace(isNew ? "/profile" : "/");
@@ -83,10 +92,12 @@ export default function SetPassword() {
             <label className="label" htmlFor="pw2">Type it again</label>
             <input id="pw2" className="input" type={show ? "text" : "password"} autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} />
           </div>
+          {isNew && <AgreeBox checked={agree} onChange={setAgree} />}
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary mt-2 min-h-12 w-full text-base" disabled={busy || !ready}>{busy ? "Saving…" : isNew ? "Save and continue" : "Save password"}</button>
         </form>
       )}
+      <LegalLinks className="mt-8" />
     </main>
   );
 }
