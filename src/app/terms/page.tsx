@@ -28,7 +28,7 @@ export default function Terms() {
       <ul>
         <li>Give your real name and an email address you use.</li>
         <li>Keep your password to yourself. Don&apos;t share your login or make claims for anyone else.</li>
-        <li>Tell your team admin straight away if you think someone else has used your login.</li>
+        <li>Tell your team admin or us straight away if you think someone else has used your login.</li>
       </ul>
 
       <h2>7. Your signature</h2>
