@@ -13,7 +13,7 @@ export async function deleteClaims(ids: string[]) {
   const pdfs = rows.map(r => r.pdf_path).filter(Boolean), shots = rows.map(r => r.screenshot_path).filter(Boolean);
   if (pdfs.length) await supabase.storage.from("claims").remove(pdfs);
   if (shots.length) await supabase.storage.from("run-sheets").remove(shots);
-  revalidatePath("/");
+  revalidatePath("/", "layout"); // every claims screen, so the page updates without a second trip
   return { ok: true };
 }
 
@@ -32,6 +32,6 @@ export async function setPaid(ids: string[], paid: boolean) {
     if (/paid_at/.test(error.message)) return { error: "One database step is still to do: run supabase/fix-03-paid-claims.sql in Supabase SQL Editor." };
     return { error: "Couldn't update: " + error.message };
   }
-  revalidatePath("/");
+  revalidatePath("/", "layout"); // every claims screen, so the page updates without a second trip
   return { ok: true };
 }

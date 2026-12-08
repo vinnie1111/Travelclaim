@@ -19,10 +19,12 @@ export default async function Team() {
   let problem = "";
   if (!admin) problem = "Invites need one setting in Vercel: SUPABASE_SECRET_KEY (your Supabase secret key). Add it, then Redeploy.";
   else {
-    const { data: rows, error } = await admin.from("profiles").select("*").eq("company_id", company.id);
+    const [{ data: rows, error }, { data: list }] = await Promise.all([
+      admin.from("profiles").select("*").eq("company_id", company.id),
+      admin.auth.admin.listUsers({ perPage: 1000 }),
+    ]);
     if (error) problem = "The database needs a one-off update: run supabase/fix-04-team-invites.sql in Supabase > SQL Editor.";
     else {
-      const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
       const byId = new Map((list?.users ?? []).map(u => [u.id, u]));
       const toPerson = (r: { id: string; full_name: string; role: string }) => {
         const u = byId.get(r.id);
