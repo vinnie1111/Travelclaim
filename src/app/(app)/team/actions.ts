@@ -144,3 +144,13 @@ export async function setClaimsEmail(_: SaveResult, fd: FormData): Promise<SaveR
   revalidatePath("/", "layout");
   return { ok: true, text: email ? "Saved. Claims now go to " + email + "." : "Cleared." };
 }
+
+/** This admin's own switch for "email me when a subbie needs me" (join requests, leg queries). */
+export async function setNotify(on: boolean): Promise<SaveResult> {
+  const { supabase, profile } = await getContext();
+  if (profile.role !== "admin") return { ok: false, text: "Only company admins get these emails." };
+  const { error } = await supabase.auth.updateUser({ data: { notify_requests: on } });
+  if (error) return { ok: false, text: "Couldn't save: " + error.message };
+  revalidatePath("/team");
+  return { ok: true, text: on ? "On. We'll email you." : "Off. No emails." };
+}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { LEGAL_VERSION } from "@/lib/legal";
+import { notifyAdmins } from "@/lib/notify";
 
 export type JoinResult = { error: string } | null;
 
@@ -41,6 +42,8 @@ export async function join(_: JoinResult, fd: FormData): Promise<JoinResult> {
   }
   // Separate step, so joining still works before supabase/fix-06-terms.sql has been run (it's also in the login's details).
   await admin.from("profiles").update({ terms_accepted_at: agreedAt, terms_version: LEGAL_VERSION }).eq("id", data.user.id);
+  // Let the company's admins know someone is waiting (sent after this page answers).
+  await notifyAdmins(company.id, { kind: "join", name, email }, { replyTo: email });
   const supabase = await supabaseServer();
   await supabase.auth.signInWithPassword({ email, password });
   redirect("/pending");
