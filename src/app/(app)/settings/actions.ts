@@ -18,6 +18,7 @@ export async function saveRules(fd: FormData) {
     timeFactorPct: num(fd, "timeFactorPct"),
     skipRectifications: fd.get("skipRectifications") === "on",
     maxLegsPerForm: num(fd, "maxLegsPerForm"),
+    trafficTime: /^\d{2}:\d{2}$/.test(String(fd.get("trafficTime"))) ? String(fd.get("trafficTime")) : "08:00",
   };
   if (Object.values(rules).some(v => typeof v === "number" && !(v >= 0))) throw new Error("Check the numbers.");
   await supabase.from("companies").update({ rules }).eq("id", company.id);
