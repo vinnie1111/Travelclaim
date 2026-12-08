@@ -87,9 +87,9 @@ const STREET_WORDS: [RegExp, string][] = [
   [/\bparade\b/g, "pde"], [/\bhighway\b/g, "hwy"], [/\bterrace\b/g, "tce"], [/\blane\b/g, "ln"], [/\bcircuit\b/g, "cct"],
 ];
 
-/** Compare places loosely: "Lot 7109, 95 Woods Road, Truganina VIC 3029" matches "95 Woods Rd, Truganina". */
+/** Compare places loosely: "Lot 7109, 95 Woods Road, Truganina VIC 3029" matches "95 Woods Rd, Truganina" (lot/unit numbers ignored). */
 export function placeKey(s: string) {
-  let t = (s || "").toLowerCase().replace(/^\s*lot\s*[\w-]+\s*,?\s*/, "");
+  let t = (s || "").toLowerCase().replace(/^\s*(lot|unit)\s*[\w-]+\s*,?\s*/, "");
   t = t.replace(/[\s,]*(vic(toria)?)?[\s,]*3\d{3}\s*$/, "").replace(/[\s,]*vic(toria)?\s*$/, "");
   for (const [re, short] of STREET_WORDS) t = t.replace(re, short);
   return norm(t);

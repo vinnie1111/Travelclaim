@@ -56,7 +56,8 @@ describe("rules", () => {
     const r = computeClaim(
       [job({ address: "1 A St, Werribee", suburb: "Werribee" }), job({ address: "2 B St, Manor Lakes", suburb: "Manor Lakes" })],
       yard,
-      [...STAR_ROUTES, { from: "Manor Lakes", to: "Newcomb", km: 50, peakMins: 60, twoWay: false }],
+      [...STAR_ROUTES, { from: "Werribee", to: "Manor Lakes", km: 9, peakMins: 18, twoWay: false },
+        { from: "Manor Lakes", to: "Newcomb", km: 50, peakMins: 60, twoWay: false }],
     );
     expect(r.legs[1].plus).toBe(0);
     expect(r.amountCents).toBe((59 - 30 + 57 - 30) * 100);
