@@ -169,13 +169,23 @@ insert into public.companies (slug, name, rules) values ('star', 'Star Scaffolds
 insert into public.routes (company_id, from_place, to_place, km, peak_mins, two_way, source)
 select c.id, r.f, r.t, r.km, r.m, r.two, 'reference'
 from public.companies c, (values
+  -- Vinnie's own reference times (any street in the suburb)
   ('Newcomb','Tarneit',63,70,true), ('Newcomb','Werribee',55,62,true),
   ('Tarneit','Deanside',21,36,false), ('Deanside','Werribee',33,48,false),
-  ('Werribee','Tarneit',13,27,false), ('Deanside','Weir Views',18,28,false),
-  ('Weir Views','Newcomb',67,78,false), ('Deanside','Newcomb',83,85,false),
-  ('Newcomb','Balwyn North',91,115,false), ('Balwyn North','Ringwood',16,28,false),
-  ('Ringwood','Newcomb',107,130,false), ('Newcomb','Truganina',60,67,false),
-  ('Truganina','Newcomb',63,70,false), ('Werribee','Manor Lakes',9,18,false),
-  ('Manor Lakes','Fraser Rise',40,52,false), ('Fraser Rise','Newcomb',85,95,false)
+  -- worked out for one site on a past claim (only that street address; 'Newcomb' = the yard)
+  ('2 Craigavon Dr, Werribee','3 Tista Cl, Tarneit',13,27,false),
+  ('2 Montestella St, Deanside','3 Rivervista Rd, Weir Views',18,28,false),
+  ('3 Rivervista Rd, Weir Views','Newcomb',67,78,false),
+  ('2 Montestella St, Deanside','Newcomb',83,85,false),
+  ('Newcomb','26 Tower Rd, Balwyn North',91,115,false),
+  ('26 Tower Rd, Balwyn North','8 Junction St, Ringwood',16,28,false),
+  ('8 Junction St, Ringwood','Newcomb',107,130,false),
+  ('Newcomb','95 Woods Rd, Truganina',60,67,false),
+  ('95 Woods Rd, Truganina','Newcomb',63,70,false),
+  ('2 Craigavon Dr, Werribee','20 Sapium View, Manor Lakes',9,18,false),
+  ('20 Sapium View, Manor Lakes','9 Peatland Rd, Fraser Rise',40,52,false),
+  ('9 Peatland Rd, Fraser Rise','Newcomb',85,95,false),
+  ('2 Torenia Dr, Tarneit','14 Stockwhip Dr, Truganina',12,22,false),
+  ('14 Stockwhip Dr, Truganina','Newcomb',75,78,false)
 ) as r(f, t, km, m, two)
 where c.slug = 'star';

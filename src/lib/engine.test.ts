@@ -56,7 +56,8 @@ describe("rules", () => {
     const r = computeClaim(
       [job({ address: "1 A St, Werribee", suburb: "Werribee" }), job({ address: "2 B St, Manor Lakes", suburb: "Manor Lakes" })],
       yard,
-      [...STAR_ROUTES, { from: "Manor Lakes", to: "Newcomb", km: 50, peakMins: 60, twoWay: false }],
+      [...STAR_ROUTES, { from: "Werribee", to: "Manor Lakes", km: 9, peakMins: 18, twoWay: false },
+        { from: "Manor Lakes", to: "Newcomb", km: 50, peakMins: 60, twoWay: false }],
     );
     expect(r.legs[1].plus).toBe(0);
     expect(r.amountCents).toBe((59 - 30 + 57 - 30) * 100);
@@ -81,6 +82,40 @@ describe("same-suburb hops (9 Nov: two Tarneit stops, two Manor Lakes stops)", (
     const saved = [...STAR_ROUTES, { from: "Lot 926, 40 Hock St, Tarneit", to: "Lot 1802, 503 Bethany Rd, Tarneit", km: 4, peakMins: 11, twoWay: true }];
     const leg = computeClaim(jobs, yard, saved).legs[1];
     expect([leg.km, leg.mins, leg.guessed]).toEqual([4, 10, false]);
+  });
+});
+
+describe("big suburbs (8 Dec: Stockwhip Dr is 12 km from the Woods Rd site, both Truganina)", () => {
+  const stockwhip = [job({ address: "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", suburb: "Truganina" })];
+  it("08/12 legs match the claim form", () => {
+    const r = computeClaim(day("2026-12-08").jobs, yard, STAR_ROUTES);
+    expect(r.legs.map(l => [l.label, l.km, l.mins, l.plus])).toEqual([
+      ["Yard (Newcomb) > Tarneit", 63, 67, 37],
+      ["Tarneit > Truganina", 12, 21, 0],
+      ["Truganina > Yard (Newcomb)", 75, 74, 44],
+    ]);
+  });
+  it("matches a saved address however the run sheet spells it", () => {
+    expect(computeClaim(stockwhip, yard, STAR_ROUTES).legs[1].km).toBe(75);
+  });
+  it("an estimate for one street is never used silently for another street", () => {
+    const routes = [...STAR_ROUTES.filter(r => !/Truganina/.test(r.from + r.to)),
+      { from: "Truganina", to: "Newcomb", km: 63, peakMins: 70, twoWay: false, source: "estimated" }];
+    const r = computeClaim(stockwhip, yard, routes);
+    expect(r.legs.map(l => [l.fromKey, l.toKey, l.km, !!l.check])).toEqual([
+      ["Newcomb", "Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", null, false],
+      ["Lot 3, 14 Stockwhip Drive, Truganina VIC 3029", "Newcomb", 63, true],
+    ]);
+  });
+  it("if this street can't be worked out, borrows another street's time in the same suburbs and flags it", () => {
+    const r = computeClaim(stockwhip, yard, STAR_ROUTES.filter(r => !r.from.includes("Stockwhip")));
+    expect(r.missing).toEqual([]);
+    expect(r.legs.map(l => [l.km, !!l.check])).toEqual([[60, true], [63, true]]);
+    expect(computeClaim(day("2026-12-08").jobs, yard, STAR_ROUTES).legs.some(l => l.check)).toBe(false);
+  });
+  it("a suburb-wide route a person set still applies to any street", () => {
+    const r = computeClaim(stockwhip, yard, [...STAR_ROUTES, { from: "Newcomb", to: "Truganina", km: 70, peakMins: 80, twoWay: false, source: "saved" }]);
+    expect(r.legs[0].km).toBe(70);
   });
 });
 

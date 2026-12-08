@@ -11,14 +11,15 @@ export async function fillMissingRoutes(ctx: Ctx, jobs: Job[]): Promise<number> 
   const routes = (await getRoutes(ctx.supabase, ctx.company.id)).map(r => r.route);
   const yard = { suburb: ctx.profile.yard_suburb.trim(), address: ctx.profile.yard_address.trim() };
   const claim = computeClaim(jobs, yard, routes, ctx.company.rules);
-  // Legs with no route, plus same-suburb hops still on the stand-in time.
-  const need = claim.legs.filter(l => l.mins == null || l.guessed);
+  // Legs with no route, plus same-suburb hops still on the stand-in time, plus legs borrowing another street's time.
+  const need = claim.legs.filter(l => l.mins == null || l.guessed || l.check);
   if (!need.length) return 0;
   const isYard = (a?: string) => !!a && a === yard.address;
   const addr = (a: string | undefined, place: string) => isYard(a) ? `the yard at ${yard.address}` : `${a || place}, VIC`;
-  // Same-suburb hops are saved by street address (both ways); others by suburb.
+  // Saved by street address (the yard end by its suburb), so the time only ever applies to these sites.
+  // Same-suburb hops count both ways.
   const todo = need.map(l => ({
-    from: l.local ? l.fromAddress! : l.from, to: l.local ? l.toAddress! : l.to, twoWay: !!l.local,
+    from: l.fromKey ?? l.from, to: l.toKey ?? l.to, twoWay: !!l.local,
     fromAddress: addr(l.fromAddress, l.from), toAddress: addr(l.toAddress, l.to),
   }));
   const est = await estimateLegs(todo, routes);

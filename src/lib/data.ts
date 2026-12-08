@@ -68,7 +68,7 @@ export async function getRoutes(supabase: Awaited<ReturnType<typeof supabaseServ
   const { data } = await supabase.from("routes").select("*").eq("company_id", companyId).order("from_place");
   return (data ?? []).map(r => ({
     id: r.id as string, source: r.source as string,
-    route: { from: r.from_place, to: r.to_place, km: r.km, peakMins: r.peak_mins, twoWay: r.two_way } as Route,
+    route: { from: r.from_place, to: r.to_place, km: r.km, peakMins: r.peak_mins, twoWay: r.two_way, source: r.source } as Route,
   }));
 }
 
