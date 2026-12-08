@@ -3,7 +3,7 @@ import ProfileForm from "./ProfileForm";
 import DeleteAccount from "./DeleteAccount";
 
 export default async function ProfilePage() {
-  const { supabase, profile, user } = await getContext();
+  const { supabase, profile, user, company } = await getContext();
   let signatureUrl: string | null = null;
   if (profile.signature_path) {
     const { data } = await supabase.storage.from("signatures").createSignedUrl(profile.signature_path, 600);
@@ -15,7 +15,7 @@ export default async function ProfilePage() {
         <h1 className="title">Profile</h1>
         <p className="muted mt-1.5">{user.email}. These details go on every claim.</p>
       </div>
-      <ProfileForm profile={profile} signatureUrl={signatureUrl} />
+      <ProfileForm profile={profile} signatureUrl={signatureUrl} companyEmail={company.claims_email ?? ""} />
       <DeleteAccount />
     </div>
   );

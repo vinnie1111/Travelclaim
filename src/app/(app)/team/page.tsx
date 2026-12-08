@@ -6,6 +6,7 @@ import InviteForm from "./InviteForm";
 import PersonActions from "./PersonActions";
 import JoinLinkCard from "./JoinLinkCard";
 import ApproveButtons from "./ApproveButtons";
+import ClaimsEmailCard from "./ClaimsEmailCard";
 
 interface Person { id: string; name: string; email: string; role: string; pending: boolean; you: boolean }
 
@@ -79,6 +80,10 @@ export default async function Team() {
           <InviteForm />
         </>
       )}
+
+      {"claims_email" in company
+        ? <ClaimsEmailCard current={company.claims_email ?? ""} />
+        : <p className="note">To email claims automatically, run <code>supabase/fix-08-send-to.sql</code> once in Supabase &gt; SQL Editor.</p>}
 
       {people.length > 0 && (
         <section className="space-y-3">

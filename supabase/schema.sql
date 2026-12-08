@@ -8,6 +8,7 @@ create table public.companies (
   name text not null,
   rules jsonb not null,             -- see DEFAULT_RULES in src/lib/engine.ts
   join_code text unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 12), -- shared join link /join/<code>
+  claims_email text,                -- where Send emails claims (admin sets it on Team)
   created_at timestamptz not null default now()
 );
 
@@ -25,6 +26,7 @@ create table public.profiles (
   signature_path text,                         -- in the "signatures" bucket
   terms_accepted_at timestamptz,                -- when they ticked "I agree" (join link or invite)
   terms_version text,                          -- which version of the Terms/Privacy they agreed to
+  send_to text,                                -- their own "send claims to" email, if not the company's
   updated_at timestamptz not null default now()
 );
 
@@ -55,6 +57,7 @@ create table public.claims (
   screenshot_path text,           -- no longer used: run sheet screenshots are read, then dropped (never stored)
   pdf_path text,                  -- in the "claims" bucket
   paid_at timestamptz,            -- set when the contractor marks it paid (moves it to Paid claims)
+  sent_at timestamptz,            -- when it was last emailed with Send
   created_at timestamptz not null default now()
 );
 create index claims_user_date on public.claims (user_id, work_date desc);
@@ -105,7 +108,7 @@ grant select, update on public.companies to authenticated;
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.routes to authenticated;
 grant select, insert, delete on public.claims to authenticated;
-grant update (paid_at) on public.claims to authenticated;  -- only the paid date can change
+grant update (paid_at, sent_at) on public.claims to authenticated;  -- only the paid and sent dates can change
 create or replace function public.accept_terms(version text) returns void
 language sql security definer set search_path = public as
 $$ update public.profiles set terms_accepted_at = now(), terms_version = left(version, 20) where id = auth.uid() $$;

@@ -1,15 +1,24 @@
 "use client";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
-type State = "idle" | "busy" | "tap";
+type State = "idle" | "busy" | "tap" | "ask" | "emailing" | "sent";
 
 /**
  * Gets the PDF, then opens the phone's share sheet (pick Mail to email it). Falls back to a download on computers.
  * iPhones only allow the share sheet straight after a tap. If loading the PDF took too long, the button turns into
  * "Tap to send" and the second tap opens the share sheet at once with the PDF already loaded.
+ *
+ * With `emailTo` (the person's usual "send claims to" address, when emailing is switched on), the first tap
+ * asks "Email to accounts@...?" in place. Send emails it straight from the server, with the PDF attached and a
+ * copy to the subbie. "Other" opens the share sheet as before, for the odd one-off.
  */
-export default function SendPdf({ url, fileName, label = "Send", primary = false }: { url: string; fileName: string; label?: string; primary?: boolean }) {
+export default function SendPdf({ url, fileName, label = "Send", primary = false, emailTo, ids, wide = false }: {
+  url: string; fileName: string; label?: string; primary?: boolean;
+  emailTo?: string | null; ids?: string[]; wide?: boolean;
+}) {
   const [state, setState] = useState<State>("idle");
+  const router = useRouter();
   const file = useRef<File | null>(null);
   const link = useRef<string>("");
   const title = fileName.replace(/_/g, " ").replace(".pdf", "");
@@ -56,8 +65,40 @@ export default function SendPdf({ url, fileName, label = "Send", primary = false
     }
   }
 
+  async function email() {
+    setState("emailing");
+    try {
+      const res = await fetch("/api/claims/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || "Couldn't send the email.");
+      setState("sent");
+      router.refresh();
+      setTimeout(() => setState(s => (s === "sent" ? "idle" : s)), 4000);
+    } catch (e) {
+      setState("ask");
+      const m = (e as Error).message;
+      alert(m === "Load failed" || m === "Failed to fetch" ? "Couldn't reach TravelClaim. Check your signal and try again." : m);
+    }
+  }
+
+  if (emailTo && ids?.length && (state === "ask" || state === "emailing")) return (
+    <div role="alertdialog" aria-label={`Email to ${emailTo}?`} className={`flex basis-full flex-wrap items-center justify-end gap-2 ${wide ? "col-span-2" : ""}`}>
+      <span className="mr-auto min-w-0 text-sm text-ink-soft">Email to <b className="break-all font-semibold text-ink">{emailTo}</b>?</span>
+      <button type="button" onClick={() => setState("idle")} disabled={state === "emailing"} className="btn btn-sm">Cancel</button>
+      <button type="button" onClick={() => { setState("idle"); go(); }} disabled={state === "emailing"} className="btn btn-sm">Other</button>
+      <button type="button" onClick={email} disabled={state === "emailing"} className="btn btn-sm btn-primary">{state === "emailing" ? "Sending…" : "Send"}</button>
+    </div>
+  );
+  if (state === "sent") return (
+    <span role="status" className={`btn btn-sm pointer-events-none border-emerald-200 bg-emerald-50 text-emerald-700 ${wide ? "col-span-2 min-h-12 text-base" : ""}`}>
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      Sent
+    </span>
+  );
+
+  const tap = () => (emailTo && ids?.length && state === "idle" ? setState("ask") : go());
   return (
-    <button type="button" onClick={go} disabled={state === "busy"} className={`btn btn-sm ${primary || state === "tap" ? "btn-primary" : ""}`}>
+    <button type="button" onClick={tap} disabled={state === "busy"} className={`btn ${wide ? "col-span-2 min-h-12 text-base" : "btn-sm"} ${primary || state === "tap" ? "btn-primary" : ""}`}>
       {state === "busy" ? "Preparing…" : state === "tap" ? "Tap to send" : label}
     </button>
   );

@@ -49,8 +49,9 @@ export default function Privacy() {
         <li><b>Supabase</b> stores your login, details, signature, job details and claims in its Sydney, Australia data centre.</li>
         <li><b>Vercel</b> runs the website, from its Sydney servers where possible.</li>
         <li><b>Anthropic</b> reads run sheet screenshots, as explained above. It does not store them for us.</li>
+        <li><b>Resend</b> delivers the email when you tap Send: your claim form, your name and email, and the address you send it to.</li>
       </ul>
-      <p>Vercel and Anthropic are based in the United States, so some information (such as a screenshot being read, or server logs) may be handled overseas. We choose providers that protect information to a standard similar to Australian law.</p>
+      <p>Vercel, Anthropic and Resend are based in the United States, so some information (such as a screenshot being read, or server logs) may be handled overseas. We choose providers that protect information to a standard similar to Australian law.</p>
 
       <h2>Who can see your information</h2>
       <ul>

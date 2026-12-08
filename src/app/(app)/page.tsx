@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getContext, profileComplete } from "@/lib/data";
+import { getContext, profileComplete, sendToFor } from "@/lib/data";
+import { emailReady } from "@/lib/email";
 import { dollars } from "@/lib/engine";
 import { claimFileName } from "@/lib/names";
 import SendPdf from "@/components/SendPdf";
@@ -18,10 +19,11 @@ const listDate = (iso: string) => {
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Melbourne" });
 
-type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null };
+type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null; sent_at?: string | null };
 
 export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string }> }) {
-  const { supabase, profile, user } = await getContext();
+  const { supabase, profile, user, company } = await getContext();
+  const emailTo = emailReady() ? sendToFor(profile, company) || null : null;
   const sp = await searchParams;
   const paidView = sp.view === "paid";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
@@ -29,8 +31,8 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const link = (p: number) => `/?${paidView ? "view=paid&" : ""}page=${p}`;
 
   // Claims waiting to be paid, or the paid ones. If the paid step hasn't been added to the database yet, show everything.
-  const query = (withPaid: boolean) => {
-    let q = supabase.from("claims").select(`id, work_date, amount_cents, result${withPaid ? ", paid_at" : ""}`, { count: "exact" }).eq("user_id", user.id);
+  const query = (withPaid: boolean, withSent = withPaid) => {
+    let q = supabase.from("claims").select(`id, work_date, amount_cents, result${withPaid ? ", paid_at" : ""}${withSent ? ", sent_at" : ""}`, { count: "exact" }).eq("user_id", user.id);
     if (withPaid) q = paidView ? q.not("paid_at", "is", null) : q.is("paid_at", null);
     return q.order("work_date", { ascending: false }).range(from, from + PER_PAGE - 1);
   };
@@ -41,6 +43,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
     supabase.from("claims").select("amount_cents").eq("user_id", user.id).gte("work_date", monthKey + "-01"),
   ]);
   let res = first;
+  if (res.error && /sent_at/.test(res.error.message)) res = await query(true, false); // before supabase/fix-08-send-to.sql
   const needsSetup = !!res.error && /paid_at/.test(res.error.message);
   if (needsSetup) res = await query(false);
   const list = (needsSetup && paidView ? [] : (res.data ?? [])) as unknown as Row[];
@@ -102,13 +105,13 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                 <Link href={`/claims/${c.id}`} className="group min-w-0 flex-1">
                   <div className="text-[16px] font-semibold tracking-[-0.01em] group-hover:text-accent">{listDate(c.work_date)}</div>
                   <div className="muted mt-0.5 truncate">
-                    {c.paid_at ? `Paid ${shortDate(c.paid_at)} · ` : ""}
+                    {c.paid_at ? `Paid ${shortDate(c.paid_at)} · ` : c.sent_at ? `Sent ${shortDate(c.sent_at)} · ` : ""}
                     {(c.result?.stops ?? []).map(s => s.suburb).join(" · ")}
                   </div>
                   <div className="money mt-1.5 text-[19px]">{dollars(c.amount_cents)}</div>
                 </Link>
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 has-[[role=alertdialog]]:basis-full">
-                  <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} />
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 has-[[role=alertdialog]]:basis-full [&:has([role=alertdialog])>:not([role=alertdialog])]:hidden">
+                  <SendPdf url={`/api/claims/${c.id}/pdf`} fileName={claimFileName(c.work_date)} emailTo={emailTo} ids={[c.id]} />
                   <DeleteClaim id={c.id} label={dayName(c.work_date)} compact />
                 </div>
               </li>
@@ -123,7 +126,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                   <PaidButton ids={ids} paid label="Mark all paid" small
                     confirmText={`Mark ${list.length === 1 ? "this claim" : `all ${list.length} claims on this page`} as paid (${dollars(pageTotal)})? ${list.length === 1 ? "It moves" : "They move"} to Paid claims.`} />
                 )}
-                <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all as one PDF" primary />
+                <SendPdf url={`/api/claims/export?ids=${ids.join(",")}`} fileName={allName} label="Send all as one PDF" primary emailTo={emailTo} ids={ids} />
               </div>
               <div className="mt-3 flex justify-center border-t border-line/70 pt-2">
                 <DeleteAll ids={ids} total={dollars(pageTotal)} />

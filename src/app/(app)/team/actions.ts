@@ -129,3 +129,17 @@ export async function reject(fd: FormData) {
   revalidatePath("/team");
   revalidatePath("/", "layout");
 }
+
+export type SaveResult = { ok: boolean; text: string } | null;
+
+/** The company's usual "send claims to" email. Everyone's Send button uses it unless they set their own on Profile. */
+export async function setClaimsEmail(_: SaveResult, fd: FormData): Promise<SaveResult> {
+  const { supabase, company, profile } = await getContext();
+  if (profile.role !== "admin") return { ok: false, text: "Only company admins can change this." };
+  const email = String(fd.get("claims_email") || "").trim().toLowerCase();
+  if (email && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) return { ok: false, text: "That doesn't look like an email address." };
+  const { error } = await supabase.from("companies").update({ claims_email: email || null }).eq("id", company.id);
+  if (error) return { ok: false, text: /claims_email/.test(error.message) ? "One database step first: run supabase/fix-08-send-to.sql in Supabase > SQL Editor." : "Couldn't save: " + error.message };
+  revalidatePath("/", "layout");
+  return { ok: true, text: email ? "Saved. Claims now go to " + email + "." : "Cleared." };
+}

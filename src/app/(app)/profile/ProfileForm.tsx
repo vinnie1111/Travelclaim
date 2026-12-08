@@ -29,12 +29,14 @@ function processSignature(src: CanvasImageSource & { width: number; height: numb
   return new Promise(ok => o.toBlob(ok, "image/png"));
 }
 
-export default function ProfileForm({ profile, signatureUrl }: { profile: Profile; signatureUrl: string | null }) {
+export default function ProfileForm({ profile, signatureUrl, companyEmail }: { profile: Profile; signatureUrl: string | null; companyEmail: string }) {
   const router = useRouter();
   const [f, setF] = useState({
     full_name: profile.full_name, form_name: profile.form_name, contractor_company: profile.contractor_company,
     sales_manager: profile.sales_manager, yard_address: profile.yard_address, yard_suburb: profile.yard_suburb,
   });
+  const hasSendTo = "send_to" in profile; // false until supabase/fix-08-send-to.sql has been run
+  const [sendTo, setSendTo] = useState(profile.send_to ?? "");
   const [sig, setSig] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(signatureUrl);
   const [drawing, setDrawing] = useState(false);
@@ -85,7 +87,12 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
       const up = await sb.storage.from("signatures").upload(signature_path, sig, { upsert: true, contentType: "image/png" });
       if (up.error) { setBusy(false); return setMsg({ ok: false, text: "Couldn't save the signature: " + up.error.message }); }
     }
-    const { error } = await sb.from("profiles").update({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), signature_path, updated_at: new Date().toISOString() }).eq("id", profile.id);
+    const to = sendTo.trim().toLowerCase();
+    if (to && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) { setBusy(false); return setMsg({ ok: false, text: "The send-to email doesn't look right. Check it, or leave it empty." }); }
+    const { error } = await sb.from("profiles").update({
+      ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()])), signature_path, updated_at: new Date().toISOString(),
+      ...(hasSendTo ? { send_to: to || null } : {}),
+    }).eq("id", profile.id);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: "Couldn't save: " + error.message });
     setMsg({ ok: true, text: "Saved." });
@@ -112,6 +119,21 @@ export default function ProfileForm({ profile, signatureUrl }: { profile: Profil
       <h2 className="eyebrow font-sans border-t border-line/70 pt-5">Your yard</h2>
       {field("yard_address", "Yard address", "151 Bellarine Hwy, Newcomb VIC 3219")}
       {field("yard_suburb", "Yard suburb", "Newcomb", "Used to match your saved routes, and shown as Yard (Newcomb) on the form.")}
+
+      {hasSendTo && (
+        <div className="border-t border-line/70 pt-5">
+          <h2 className="eyebrow font-sans mb-3">Sending claims</h2>
+          <label className="label" htmlFor="send_to">Send claims to</label>
+          <input id="send_to" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" className="input"
+            placeholder={companyEmail || "accounts@company.com.au"} value={sendTo} onChange={e => setSendTo(e.target.value)} />
+          <p className="muted mt-1">
+            {companyEmail
+              ? <>Leave empty to use your company&apos;s address ({companyEmail}). </>
+              : <>The email your claims usually go to. </>}
+            Tap Send on a claim and it&apos;s emailed there, with a copy to you.
+          </p>
+        </div>
+      )}
 
       <div className="border-t border-line/70 pt-5">
         <h2 className="eyebrow font-sans mb-3">Signature</h2>

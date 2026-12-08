@@ -10,8 +10,12 @@ export interface Profile {
   yard_address: string; yard_suburb: string; signature_path: string | null;
   status?: "active" | "pending"; // pending = joined with the shared link, waiting for an admin
   terms_accepted_at?: string | null; // after supabase/fix-06-terms.sql
+  send_to?: string | null; // after supabase/fix-08-send-to.sql: this person's own "send claims to" email
 }
-export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null }
+export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null; claims_email?: string | null }
+
+/** Where this person's claims are emailed: their own address if they set one, else the company's. */
+export const sendToFor = (p: Profile, c: Company) => (p.send_to?.trim() || c.claims_email?.trim() || "").toLowerCase();
 
 export const profileComplete = (p: Profile) =>
   !!(p.full_name && p.form_name && p.contractor_company && p.yard_suburb && p.signature_path);
