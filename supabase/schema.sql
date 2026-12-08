@@ -7,6 +7,7 @@ create table public.companies (
   slug text unique not null,
   name text not null,
   rules jsonb not null,             -- see DEFAULT_RULES in src/lib/engine.ts
+  join_code text unique default substr(replace(gen_random_uuid()::text, '-', ''), 1, 12), -- shared join link /join/<code>
   created_at timestamptz not null default now()
 );
 
@@ -14,6 +15,7 @@ create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   company_id uuid not null references public.companies,
   role text not null default 'contractor' check (role in ('contractor', 'admin')),
+  status text not null default 'active' check (status in ('active', 'pending')), -- pending = joined by link, not approved yet
   full_name text not null default '',
   form_name text not null default '',          -- name written on the form, e.g. Vinnie
   contractor_company text not null default '', -- e.g. KANDV87
@@ -58,11 +60,11 @@ create index claims_user_date on public.claims (user_id, work_date desc);
 -- ---------------------------------------------------------------- helpers
 create or replace function public.my_company() returns uuid
 language sql stable security definer set search_path = public as
-$$ select company_id from public.profiles where id = auth.uid() $$;
+$$ select company_id from public.profiles where id = auth.uid() and status = 'active' $$;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as
-$$ select coalesce((select role = 'admin' from public.profiles where id = auth.uid()), false) $$;
+$$ select coalesce((select role = 'admin' and status = 'active' from public.profiles where id = auth.uid()), false) $$;
 
 -- New login -> profile in the first company (Star). First person in a company becomes its admin.
 create or replace function public.handle_new_user() returns trigger

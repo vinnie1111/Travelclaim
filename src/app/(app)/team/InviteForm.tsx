@@ -11,8 +11,8 @@ export default function InviteForm() {
   return (
     <section className="card space-y-4 p-5 sm:p-6">
       <div>
-        <h2 className="subtitle">Invite a subbie</h2>
-        <p className="muted mt-1">You&apos;ll get a link to send them. No passwords to hand out.</p>
+        <h2 className="subtitle">Invite one person</h2>
+        <p className="muted mt-1">Got their email? Make a personal link. They&apos;re in as soon as they choose a password, no approval needed.</p>
       </div>
       <form ref={form} action={action} className="space-y-4">
         <div>

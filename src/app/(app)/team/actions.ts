@@ -90,3 +90,42 @@ export async function cancelInvite(fd: FormData) {
   await admin.auth.admin.deleteUser(id);
   revalidatePath("/team");
 }
+
+/** The company's shared join link, e.g. https://travelclaim.vercel.app/join/ab12cd34ef56. */
+export async function joinLinkFor(code: string) {
+  return `${await origin()}/join/${code}`;
+}
+
+/** Replace the shared join link. The old one stops working straight away. */
+export async function newJoinLink() {
+  const { supabase, company } = await adminCtx();
+  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  await supabase.from("companies").update({ join_code: code }).eq("id", company.id);
+  revalidatePath("/team");
+}
+
+/** Someone waiting for approval in this company, or null. */
+async function pendingMember(admin: NonNullable<ReturnType<typeof supabaseAdmin>>, companyId: string, id: string) {
+  const { data: p } = await admin.from("profiles").select("id").eq("id", id).eq("company_id", companyId).eq("status", "pending").maybeSingle();
+  return p;
+}
+
+/** Let someone who joined with the link start making claims. */
+export async function approve(fd: FormData) {
+  const { admin, company } = await adminCtx();
+  const id = String(fd.get("id") || "");
+  if (!admin || !(await pendingMember(admin, company.id, id))) return;
+  await admin.from("profiles").update({ status: "active" }).eq("id", id).eq("company_id", company.id);
+  revalidatePath("/team");
+  revalidatePath("/", "layout");
+}
+
+/** Turn away someone who joined with the link: their login is deleted. */
+export async function reject(fd: FormData) {
+  const { admin, company } = await adminCtx();
+  const id = String(fd.get("id") || "");
+  if (!admin || !(await pendingMember(admin, company.id, id))) return;
+  await admin.auth.admin.deleteUser(id);
+  revalidatePath("/team");
+  revalidatePath("/", "layout");
+}
