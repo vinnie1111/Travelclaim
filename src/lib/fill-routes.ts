@@ -1,6 +1,6 @@
 import "server-only";
 import { getRoutes, type apiContext } from "./data";
-import { computeClaim, type Job } from "./engine";
+import { computeClaim, plausibleRoute, type Job } from "./engine";
 import { estimateLegs } from "./runsheet";
 import { hasTomTom, tomtomLegs } from "./tomtom";
 
@@ -30,13 +30,16 @@ export async function fillMissingRoutes(ctx: Ctx, jobs: Job[]): Promise<number> 
     ? await tomtomLegs(need.map(l => ({ fromAddress: plain(l.fromAddress, l.from), toAddress: plain(l.toAddress, l.to) })), ctx.company.rules.trafficTime)
         .catch(e => { console.error("tomtom failed", e); return need.map(() => null); })
     : need.map(() => null);
+  // Never save a leg that can't be a real drive (e.g. 3,700 km): try the next way instead.
+  const rules = ctx.company.rules;
+  tt.forEach((t, i) => { if (t && !plausibleRoute(t, rules)) { console.warn("tomtom leg rejected", todo[i], t); tt[i] = null; } });
   const rest = todo.filter((_, i) => !tt[i]);
   const ai = rest.length ? await estimateLegs(rest, routes) : [];
   let k = 0;
   const est = todo.map((_, i) => tt[i] ? { ...tt[i]!, source: "tomtom" } : (ai[k++] ? { ...ai[k - 1], source: "estimated" } : null));
   const rows = todo.flatMap((l, i) => {
     const e = est[i];
-    return e && e.peakMins > 0
+    return e && e.peakMins > 0 && plausibleRoute(e, rules)
       ? [{ company_id: ctx.company.id, from_place: l.from, to_place: l.to, two_way: l.twoWay, km: Math.max(1, Math.round(e.km)), peak_mins: Math.round(e.peakMins), source: e.source, created_by: ctx.user.id }]
       : [];
   });

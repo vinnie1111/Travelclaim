@@ -151,3 +151,17 @@ describe("leg queries", () => {
     expect(queryExtra(40, 10, { ...DEFAULT_RULES, centsPerMin: 150 }).cents).toBe(1500);
   });
 });
+
+describe("silly saved routes are ignored", () => {
+  it("a 3,711 km saved leg doesn't count: the leg needs a time again", () => {
+    const jobs: Job[] = [
+      { jobNo: "PFVK0114100006", builder: "B", address: "Lot 1709, 2 Torenia Dr, Tarneit", suburb: "Tarneit", product: "HOP", direction: "install", rectification: false },
+      { jobNo: "PFVK0119000010", builder: "B", address: "Lot 216, 14 Stockwhip Dr, Truganina", suburb: "Truganina", product: "HOP", direction: "install", rectification: false },
+    ];
+    const bad = [{ from: "2 Torenia Dr, Tarneit", to: "14 Stockwhip Dr, Truganina", km: 3711, peakMins: 2307, twoWay: false, source: "tomtom" }];
+    const r = computeClaim(jobs, { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb" }, [...STAR_ROUTES.filter(x => !/Stockwhip/.test(x.from + x.to)), ...bad]);
+    const leg = r.legs[1];
+    expect(leg.km === 3711).toBe(false);
+    expect(r.amountCents).toBeLessThan(20000);
+  });
+});
