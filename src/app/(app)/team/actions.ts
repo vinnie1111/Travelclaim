@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/data";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { pickSiteUrl } from "@/lib/site";
 
 export type LinkResult = { ok: true; email: string; link: string; fresh: boolean } | { ok: false; error: string } | null;
 
@@ -15,12 +16,12 @@ async function adminCtx() {
   return { ...ctx, admin: supabaseAdmin() };
 }
 
-/** This site's address, e.g. https://travelclaim.vercel.app, so links work on any deployment. */
+/** The address to put in links: https://travelclaimapp.com on the live site (see lib/site.ts). */
 async function origin() {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
+  return pickSiteUrl(`${proto}://${host}`);
 }
 
 const confirmLink = async (tokenHash: string, type: "invite" | "recovery") =>
@@ -91,7 +92,7 @@ export async function cancelInvite(fd: FormData) {
   revalidatePath("/team");
 }
 
-/** The company's shared join link, e.g. https://travelclaim.vercel.app/join/ab12cd34ef56. */
+/** The company's shared join link, e.g. https://travelclaimapp.com/join/ab12cd34ef56. */
 export async function joinLinkFor(code: string) {
   return `${await origin()}/join/${code}`;
 }
