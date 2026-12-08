@@ -18,12 +18,44 @@ async function get(url: string) {
   return res.json();
 }
 
-/** Street address (or suburb) in Victoria to a map point. */
+const norm = (x: string) => (x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const km = (a: Point, b: Point) => {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
+// Rough middle of Victoria, and a circle that covers the whole state, to keep lookups out of other states.
+const VIC_CENTRE: Point = { lat: -37.4, lon: 144.9 };
+const STREET_TYPES = new Set(["Point Address", "Address Range", "Street", "Cross Street"]);
+
+type Hit = { type?: string; position?: { lat: number; lon: number }; address?: { countrySubdivision?: string; countrySubdivisionCode?: string; municipalitySubdivision?: string; municipality?: string; freeformAddress?: string } };
+
+/** Is this map result really the street we asked for: in Victoria, a street (not just the suburb's middle),
+ *  and in the same suburb? A new estate street the map doesn't know yet can otherwise match a street with
+ *  the same name in another state, thousands of km away. */
+export function goodHit(h: Hit, suburb: string): boolean {
+  const a = h.address ?? {};
+  if (!h.position || typeof h.position.lat !== "number") return false;
+  if (!STREET_TYPES.has(h.type ?? "")) return false;
+  const state = norm(a.countrySubdivisionCode || a.countrySubdivision || "");
+  if (state !== "vic" && state !== "victoria") return false;
+  if (km(h.position, VIC_CENTRE) > 450) return false;
+  const s = norm(suburb);
+  if (!s) return true;
+  return [a.municipalitySubdivision, a.municipality, a.freeformAddress].some(x => norm(x ?? "").includes(s));
+}
+
+/** Street address in Victoria to a map point, or null if the map can't find that street in that suburb. */
 export async function geocode(address: string): Promise<Point | null> {
-  const q = encodeURIComponent(`${address.replace(/^lot\s*\w+\s*,?\s*/i, "")}, VIC, Australia`);
-  const data = await get(`https://api.tomtom.com/search/2/geocode/${q}.json?key=${KEY()}&countrySet=AU&limit=1`);
-  const p = data?.results?.[0]?.position;
-  return p && typeof p.lat === "number" ? { lat: p.lat, lon: p.lon } : null;
+  const clean = address.replace(/^lot\s*\w+\s*,?\s*/i, "").trim();
+  const parts = clean.split(",").map(x => x.trim()).filter(Boolean);
+  const suburb = parts.length > 1 ? parts[parts.length - 1].replace(/\b(VIC|Victoria)\b.*$/i, "").trim() : "";
+  const q = encodeURIComponent(`${clean}, VIC, Australia`);
+  const qs = new URLSearchParams({ key: KEY(), countrySet: "AU", limit: "5", lat: String(VIC_CENTRE.lat), lon: String(VIC_CENTRE.lon), radius: "450000" });
+  const data = await get(`https://api.tomtom.com/search/2/geocode/${q}.json?${qs}`);
+  const hit = ((data?.results ?? []) as Hit[]).find(h => goodHit(h, suburb));
+  if (!hit) console.warn("tomtom: no good match for", clean, (data?.results ?? []).slice(0, 2).map((h: Hit) => h.address?.freeformAddress));
+  return hit ? { lat: hit.position!.lat, lon: hit.position!.lon } : null;
 }
 
 /** The next normal weekday (Tuesday) at hh:mm Melbourne time, as an ISO time with Melbourne's UTC offset.
@@ -68,6 +100,8 @@ export async function tomtomLegs(
     const [a, b] = await Promise.all([pt(l.fromAddress), pt(l.toAddress)]);
     if (!a || !b) return null;
     const r = await routeBetween(a, b, departAt).catch(e => { console.error("tomtom route failed", e); return null; });
-    return r ? { km: r.km, peakMins: r.mins } : null;
+    // A road route can wind, but not to 3x the straight line (plus a bit for short hops).
+    if (!r || r.km > km(a, b) * 3 + 10) return null;
+    return { km: r.km, peakMins: r.mins };
   }));
 }

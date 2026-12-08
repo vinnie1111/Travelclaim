@@ -21,6 +21,7 @@ export interface Rules {
   skipRectifications: boolean;
   maxLegsPerForm: number;     // lines available on the paper form (Star: 5)
   trafficTime: string;        // "HH:MM" weekday departure whose usual traffic TomTom uses for new legs
+  maxLegKm: number;           // a saved route longer than this is treated as a mistake and worked out again
 }
 
 export const DEFAULT_RULES: Rules = {
@@ -30,6 +31,7 @@ export const DEFAULT_RULES: Rules = {
   skipRectifications: true,
   maxLegsPerForm: 5,
   trafficTime: "08:00",
+  maxLegKm: 300,
 };
 
 export interface Route {
@@ -59,6 +61,15 @@ export interface Leg {
 
 /** A hop between two addresses in the same suburb, before it has been estimated. Always well under the free minutes. */
 export const LOCAL_HOP = { km: 3, peakMins: 8 };
+
+/** A route that can't be a real drive for a truck in a day's work (e.g. a map lookup that landed in another state):
+ *  too far, or faster than 110 km/h on average, or slower than walking pace. Such a route is ignored, so the leg
+ *  shows as needing a time and gets worked out again before the claim can be saved. */
+export function plausibleRoute(r: { km: number; peakMins: number }, rules: Rules = DEFAULT_RULES): boolean {
+  if (!(r.km > 0) || !(r.peakMins > 0)) return false;
+  const kmh = r.km / (r.peakMins / 60);
+  return r.km <= (rules.maxLegKm || DEFAULT_RULES.maxLegKm) && kmh <= 110 && (r.km < 5 || kmh >= 5);
+}
 
 export interface ClaimResult {
   stops: Stop[];
@@ -142,7 +153,8 @@ export function buildStops(jobs: Job[], rules: Rules) {
   return { stops, skipped };
 }
 
-export function computeClaim(jobs: Job[], yard: Yard, routes: Route[], rules: Rules = DEFAULT_RULES): ClaimResult {
+export function computeClaim(jobs: Job[], yard: Yard, allRoutes: Route[], rules: Rules = DEFAULT_RULES): ClaimResult {
+  const routes = allRoutes.filter(r => plausibleRoute(r, rules));
   const { stops, skipped } = buildStops(jobs, rules);
   const legs: Leg[] = [];
   if (stops.length) {
