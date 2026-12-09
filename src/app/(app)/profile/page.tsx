@@ -1,6 +1,7 @@
 import { getContext } from "@/lib/data";
 import ProfileForm from "./ProfileForm";
 import DeleteAccount from "./DeleteAccount";
+import SignOut from "@/components/SignOut";
 
 export default async function ProfilePage() {
   const { supabase, profile, user, company } = await getContext();
@@ -16,6 +17,7 @@ export default async function ProfilePage() {
         <p className="muted mt-1.5">{user.email}. These details go on every claim.</p>
       </div>
       <ProfileForm profile={profile} signatureUrl={signatureUrl} companyEmail={company.claims_email ?? ""} />
+      <div className="sm:hidden"><SignOut block /></div>
       <DeleteAccount />
     </div>
   );

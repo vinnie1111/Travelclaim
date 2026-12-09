@@ -3,6 +3,7 @@ import { getContext } from "@/lib/data";
 import NavLinks from "@/components/NavLinks";
 import InstallTip from "@/components/InstallTip";
 import LegalLinks from "@/components/LegalLinks";
+import BottomBar from "@/components/BottomBar";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,16 +18,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <header className="sticky top-3 z-10 px-3">
-        <div className="mx-auto flex max-w-2xl items-center gap-1 card rounded-full p-1.5">
+        <div className="mx-auto flex max-w-2xl items-center gap-1 card rounded-full p-1.5 max-sm:mx-0 max-sm:w-fit max-sm:pr-4">
           <Link href="/" aria-label="Claims" className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]">
             <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 22l6-12 5 7 7-10" stroke="#2d6cdf" strokeWidth="3.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
-          <span className="font-display ml-1.5 hidden text-[15px] font-bold tracking-[-0.02em] sm:inline">Travel<span className="text-accent">Claim</span></span>
-          <NavLinks admin={profile.role === "admin"} waiting={waiting} />
+          <span className="font-display ml-1.5 text-[15px] font-bold tracking-[-0.02em]">Travel<span className="text-accent">Claim</span></span>
+          <div className="ml-auto hidden sm:flex"><NavLinks admin={profile.role === "admin"} waiting={waiting} /></div>
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 pt-6 pb-10">{children}</main>
-      <footer className="pb-10"><LegalLinks /></footer>
+      <footer className="pb-32 sm:pb-10"><LegalLinks /></footer>
+      <BottomBar admin={profile.role === "admin"} waiting={waiting} />
       <InstallTip />
     </>
   );
