@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import Brand from "@/components/Brand";
 import JoinForm from "./JoinForm";
 import LegalLinks from "@/components/LegalLinks";
+import HowToVideo from "@/components/HowToVideo";
 
 export default async function Join({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -23,6 +24,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
       </div>
       {company ? <JoinForm code={code} /> : <a href="/login" className="btn w-full">Go to sign in</a>}
       {company && <p className="muted mt-6 text-center">Already have a login? <a href="/login" className="font-semibold text-accent">Sign in</a></p>}
+      {company && <HowToVideo className="mt-6" />}
       <LegalLinks className="mt-6" />
     </main>
   );

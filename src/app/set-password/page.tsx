@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import AgreeBox from "@/components/AgreeBox";
 import LegalLinks from "@/components/LegalLinks";
+import HowToVideo from "@/components/HowToVideo";
 import { LEGAL_VERSION } from "@/lib/legal";
 
 /** After an invite or password link: choose a password, then carry on into the app. */
@@ -60,7 +61,7 @@ export default function SetPassword() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
       <div className="mb-8">
         <span className="inline-flex items-center gap-2.5">
           <span className="grid size-10 place-items-center rounded-2xl bg-white shadow-[0_6px_16px_-8px_rgba(15,21,36,0.35)]">
@@ -100,6 +101,7 @@ export default function SetPassword() {
           <button className="btn btn-primary mt-2 min-h-12 w-full text-base" disabled={busy || !ready}>{busy ? "Saving…" : isNew ? "Save and continue" : "Save password"}</button>
         </form>
       )}
+      {isNew && email && <HowToVideo className="mt-6" />}
       <LegalLinks className="mt-8" />
     </main>
   );
