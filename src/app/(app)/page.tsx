@@ -120,7 +120,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                 </div>
               </li>
             ))}
-            <li className="bg-[#f7f9fc]/80 px-5 py-4">
+            <li className="bg-[#f4f6fa]/50 px-5 py-4">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="eyebrow">{paidView ? "Total paid" : "This page"} · {list.length} claim{list.length > 1 ? "s" : ""}</span>
                 <span className="money text-[22px]">{dollars(pageTotal)}</span>
