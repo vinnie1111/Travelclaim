@@ -61,7 +61,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const unsent = emailTo ? list.filter(c => !c.sent_at || changed(c)).map(c => c.id) : ids;
 
   const tab = (active: boolean) =>
-    `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]" : "text-ink-soft hover:text-ink"}`;
+    `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_1px_2px_rgba(15,21,36,0.08),0_4px_10px_-4px_rgba(15,21,36,0.18)]" : "text-ink-soft hover:text-ink"}`;
 
   return (
     <div className="space-y-6">
@@ -77,12 +77,12 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           <p className="eyebrow">This month</p>
           <p className="money mt-0.5 text-[34px] leading-none">{dollars(thisMonth)}</p>
         </div>
-        <Link href="/claims/new" className="btn btn-primary pl-4">
+        <Link href="/claims/new" className="btn btn-primary hidden pl-4 sm:inline-flex">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           New claim
         </Link>
       </div>
-      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white/80 bg-white/60 p-1">
+      <nav aria-label="Claim lists" className="segment">
         <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>
@@ -104,7 +104,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         <>
           <ul className="card divide-y divide-line/70 overflow-hidden">
             {list.map(c => (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+              <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4 has-[[data-gone]]:hidden">
                 <Link href={`/claims/${c.id}`} className="group min-w-0 flex-1">
                   <div className="text-[16px] font-semibold tracking-[-0.01em] group-hover:text-accent">{listDate(c.work_date)}</div>
                   <div className="muted mt-0.5 truncate">
@@ -120,7 +120,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
                 </div>
               </li>
             ))}
-            <li className="bg-[#f7f9fc]/80 px-5 py-4">
+            <li className="bg-[#f4f6fa]/50 px-5 py-4">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="eyebrow">{paidView ? "Total paid" : "This page"} · {list.length} claim{list.length > 1 ? "s" : ""}</span>
                 <span className="money text-[22px]">{dollars(pageTotal)}</span>

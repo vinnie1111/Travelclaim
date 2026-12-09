@@ -15,16 +15,21 @@ const Trash = () => (
  */
 export function DeleteClaim({ id, label, compact = false, after }: { id: string; label: string; compact?: boolean; after?: string }) {
   const [asking, setAsking] = useState(false);
+  const [gone, setGone] = useState(false);
   const [busy, start] = useTransition();
   const router = useRouter();
 
   function remove() {
+    // In the list the row disappears straight away and the delete finishes in the background; it comes back if that fails.
+    if (compact) setGone(true);
     start(async () => {
       const r = await deleteClaim(id);
-      if (r.error) { alert(r.error); setAsking(false); return; }
+      if (r.error) { alert(r.error); setGone(false); setAsking(false); return; }
       if (after) router.replace(after);
     });
   }
+
+  if (gone) return <span data-gone hidden />;
 
   if (asking) return (
     <div role="alertdialog" aria-label={`Delete claim for ${label}?`} className={`flex items-center gap-2 ${compact ? "basis-full justify-end" : "col-span-2 justify-end"}`}>
@@ -85,9 +90,10 @@ export function PaidButton({ ids, paid, label, primary = false, small = false, c
       if (r.error) alert(r.error);
     });
   }
+  // Shows the result straight away ("Paid ✓") while it saves, instead of a "Saving…" wait.
   return (
-    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} ${small ? "btn-sm" : ""}`}>
-      {busy ? "Saving…" : label}
+    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} ${small ? "btn-sm" : ""} ${busy ? "border-emerald-200 bg-emerald-50 text-emerald-700 disabled:opacity-100" : ""}`}>
+      {busy ? (paid ? "Paid ✓" : "Moved back ✓") : label}
     </button>
   );
 }
