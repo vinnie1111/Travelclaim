@@ -42,3 +42,4 @@ export async function deleteRoute(fd: FormData) {
   await supabase.from("routes").delete().eq("id", String(fd.get("id"))).eq("company_id", company.id);
   revalidatePath("/settings");
 }
+

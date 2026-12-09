@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/data";
-import { dollars, queryExtra, type ClaimResult } from "@/lib/engine";
+import { DEFAULT_RULES, dollars, peakForClaimed, queryExtra, type ClaimResult, type Rules } from "@/lib/engine";
 import { notifyAdmins } from "@/lib/notify";
 
 const NEEDS_SQL = "One database step is still to do: run supabase/fix-11-leg-queries.sql in Supabase > SQL Editor.";
@@ -53,16 +53,36 @@ export async function withdrawQuery(id: string) {
   return { ok: true };
 }
 
-/** A company admin approves or declines a query. */
-export async function decideQuery(id: string, approve: boolean, note = "") {
-  const { supabase, user, profile } = await getContext();
+/** A company admin approves or declines a query. With `saveForAll`, an approved leg's new time becomes the
+ *  company's usual time for that exact leg (e.g. the map only knew the suburb centre), so nobody gets the old
+ *  time again. Leave it off for a one-off delay like a crash. */
+export async function decideQuery(id: string, approve: boolean, note = "", saveForAll = false) {
+  const { supabase, user, profile, company } = await getContext();
   if (profile.role !== "admin") return { error: "Only company admins can decide queries." };
   const { data, error } = await supabase.from("leg_queries")
     .update({ status: approve ? "approved" : "declined", admin_note: note.trim().slice(0, 300), decided_by: user.id, decided_at: new Date().toISOString() })
-    .eq("id", id).eq("status", "pending").select("claim_id");
+    .eq("id", id).eq("status", "pending").select("claim_id, leg_index, leg_mins, extra_mins");
   if (error) return { error: sqlMissing(error.message) ? NEEDS_SQL : "Couldn't save: " + error.message };
   if (!data?.length) return { error: "Already decided." };
+  const q = data[0];
+  const saved = approve && saveForAll ? await saveAsUsualTime(supabase, company.id, user.id, q) : {};
   revalidatePath("/team");
-  revalidatePath(`/claims/${data[0].claim_id}`);
-  return { ok: true };
+  revalidatePath("/settings");
+  revalidatePath(`/claims/${q.claim_id}`);
+  return saved.error ? { ok: true, warning: saved.error } : { ok: true };
+}
+
+type Sb = Awaited<ReturnType<typeof getContext>>["supabase"];
+async function saveAsUsualTime(supabase: Sb, companyId: string, userId: string, q: { claim_id: string; leg_index: number; leg_mins: number; extra_mins: number }) {
+  const { data: c } = await supabase.from("claims").select("result, rules").eq("id", q.claim_id).single();
+  const leg = (c?.result as ClaimResult | undefined)?.legs[q.leg_index];
+  if (!leg?.fromKey || !leg?.toKey || leg.km == null) return { error: "Approved, but this leg couldn't be saved as the usual time." };
+  const rules: Rules = { ...DEFAULT_RULES, ...(c?.rules as Partial<Rules>) };
+  const peak = peakForClaimed(q.leg_mins + q.extra_mins, rules.timeFactorPct);
+  const row = { company_id: companyId, from_place: leg.fromKey, to_place: leg.toKey, km: leg.km, peak_mins: peak, two_way: !!leg.local, source: "saved", created_by: userId };
+  const { data: old } = await supabase.from("routes").select("id").eq("company_id", companyId).ilike("from_place", leg.fromKey).ilike("to_place", leg.toKey).limit(1);
+  const { error } = old?.length
+    ? await supabase.from("routes").update({ km: row.km, peak_mins: peak, source: "saved" }).eq("id", old[0].id)
+    : await supabase.from("routes").insert(row);
+  return error ? { error: "Approved, but saving the usual time failed: " + error.message } : {};
 }

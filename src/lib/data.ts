@@ -67,8 +67,8 @@ export const getContext = cache(async () => {
 export async function getRoutes(supabase: Awaited<ReturnType<typeof supabaseServer>>, companyId: string) {
   const { data } = await supabase.from("routes").select("*").eq("company_id", companyId).order("from_place");
   return (data ?? []).map(r => ({
-    id: r.id as string, source: r.source as string,
-    route: { from: r.from_place, to: r.to_place, km: r.km, peakMins: r.peak_mins, twoWay: r.two_way, source: r.source } as Route,
+    id: r.id as string, source: r.source as string, accuracy: (r.accuracy as string | undefined) ?? "exact",
+    route: { from: r.from_place, to: r.to_place, km: r.km, peakMins: r.peak_mins, twoWay: r.two_way, source: r.source, accuracy: r.accuracy ?? undefined } as Route,
   }));
 }
 

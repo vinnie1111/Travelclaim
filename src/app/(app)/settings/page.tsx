@@ -4,6 +4,7 @@ import { factorMins } from "@/lib/engine";
 import { saveRules, addRoute, deleteRoute } from "./actions";
 
 const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", tomtom: "TomTom traffic", estimated: "Estimated" };
+const APPROX: Record<string, string> = { street: "TomTom traffic, from the street", suburb: "TomTom traffic, from the suburb centre" };
 
 export default async function Settings() {
   const { supabase, profile, company } = await getContext();
@@ -46,9 +47,13 @@ export default async function Settings() {
               <tr><th className="p-3">Route</th><th className="p-3 text-right">km</th><th className="p-3 text-right">Peak</th><th className="p-3 text-right">Claimed</th><th className="p-3"></th></tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {routes.map(({ id, source, route: x }) => (
+              {routes.map(({ id, source, accuracy, route: x }) => {
+                const label = (source === "tomtom" && APPROX[accuracy]) || SOURCE[source] || source;
+                return (
                 <tr key={id}>
-                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-ink-soft/60">{SOURCE[source] ?? source}</div></td>
+                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}
+                    <div className="text-xs text-ink-soft/60">{label}</div>
+                  </td>
                   <td className="p-3 text-right tabular-nums">{x.km}</td>
                   <td className="p-3 text-right tabular-nums">{x.peakMins}</td>
                   <td className="p-3 text-right tabular-nums">{factorMins(x.peakMins, r.timeFactorPct)}</td>
@@ -56,13 +61,14 @@ export default async function Settings() {
                     <form action={deleteRoute}><input type="hidden" name="id" value={id} /><button className="text-sm text-ink-soft/60 hover:text-red-600">Remove</button></form>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
         <form action={addRoute} className="card grid grid-cols-2 gap-3 p-4 sm:grid-cols-6">
-          <input name="from" placeholder="From suburb" className="input sm:col-span-2" required />
-          <input name="to" placeholder="To suburb" className="input sm:col-span-2" required />
+          <input name="from" placeholder="From" className="input sm:col-span-2" required />
+          <input name="to" placeholder="To" className="input sm:col-span-2" required />
           <input name="km" type="number" min="1" placeholder="km" className="input" required />
           <input name="peak" type="number" min="1" placeholder="Peak min" className="input" required />
           <label className="col-span-2 flex items-center gap-2 sm:col-span-3"><input type="checkbox" name="twoWay" className="size-4" /> Same both ways</label>

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, queryExtra, type Job } from "./engine";
+import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, queryExtra, peakForClaimed, type Job } from "./engine";
 import { STAR_ROUTES } from "./star-routes";
 
 export const yard = { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb VIC 3219" };
@@ -163,5 +163,31 @@ describe("silly saved routes are ignored", () => {
     const leg = r.legs[1];
     expect(leg.km === 3711).toBe(false);
     expect(r.amountCents).toBeLessThan(20000);
+  });
+});
+
+describe("street-only or suburb-centre TomTom legs", () => {
+  const jobs: Job[] = [{ jobNo: "PFVK0119000010", builder: "B", address: "Lot 216, 14 Stockwhip Dr, Truganina", suburb: "Truganina", product: "HOP", direction: "install", rectification: false }];
+  const yard = { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb" };
+  it("count like any other leg: nothing flagged, nothing blocked (a subbie queries it if unfair)", () => {
+    const out = computeClaim(jobs, yard, [
+      { from: "Newcomb", to: "14 Stockwhip Dr, Truganina", km: 68, peakMins: 74, twoWay: false, source: "tomtom", accuracy: "suburb" },
+      { from: "14 Stockwhip Dr, Truganina", to: "Newcomb", km: 70, peakMins: 76, twoWay: false, source: "tomtom", accuracy: "street" }]);
+    expect(out.legs.map(l => l.mins)).toEqual([70, 72]);
+    expect(out.legs.some(l => l.check)).toBe(false);
+    expect(out.missing).toHaveLength(0);
+  });
+  it("a TomTom route for one street never stands in for the whole suburb", () => {
+    const other: Job[] = [{ ...jobs[0], address: "3 Other St, Truganina" }];
+    const out = computeClaim(other, yard, [{ from: "Newcomb", to: "Truganina", km: 68, peakMins: 74, twoWay: false, source: "tomtom" }]);
+    expect(out.legs[0].check).toBe(true); // only borrowed (must be worked out), never a straight match
+  });
+});
+
+describe("approved query becomes the usual time", () => {
+  it("finds the saved minutes that claim exactly the approved time at 95%", () => {
+    for (const m of [21, 36, 67, 92, 115]) expect(factorMins(peakForClaimed(m, 95), 95)).toBe(m);
+    expect(peakForClaimed(67, 95)).toBe(70); // the agreed Newcomb > Tarneit
+    expect(peakForClaimed(50, 100)).toBe(50);
   });
 });
