@@ -38,7 +38,7 @@ create table public.routes (
   km int not null check (km > 0),
   peak_mins int not null check (peak_mins > 0),  -- peak-traffic minutes BEFORE the time factor
   two_way boolean not null default false,
-  source text not null default 'saved' check (source in ('reference', 'saved', 'approved', 'tomtom', 'estimated')),
+  source text not null default 'saved' check (source in ('reference', 'saved', 'tomtom', 'estimated')),
   accuracy text not null default 'exact' check (accuracy in ('exact', 'street', 'suburb')),  -- TomTom: house number, street, or suburb centre
   created_by uuid references auth.users on delete set null,
   created_at timestamptz not null default now()

@@ -1,20 +1,16 @@
 import { redirect } from "next/navigation";
 import { getContext, getRoutes } from "@/lib/data";
 import { factorMins } from "@/lib/engine";
-import { saveRules, addRoute, deleteRoute, approveRoute } from "./actions";
+import { saveRules, addRoute, deleteRoute } from "./actions";
 
-const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", approved: "Office approved", tomtom: "TomTom traffic", estimated: "Estimated" };
-const APPROX: Record<string, string> = { street: "TomTom, from the street (number not on the map yet)", suburb: "TomTom, from the suburb centre (street not on the map yet)" };
+const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", tomtom: "TomTom traffic", estimated: "Estimated" };
+const APPROX: Record<string, string> = { street: "TomTom traffic, from the street", suburb: "TomTom traffic, from the suburb centre" };
 
 export default async function Settings() {
   const { supabase, profile, company } = await getContext();
   if (profile.role !== "admin") redirect("/");
   const r = company.rules;
-  const all = await getRoutes(supabase, company.id);
-  // Legs timed from the street or suburb centre come first, for the office to check once.
-  const needsCheck = (x: (typeof all)[number]) => x.source === "tomtom" && (x.accuracy === "street" || x.accuracy === "suburb");
-  const routes = [...all.filter(needsCheck), ...all.filter(x => !needsCheck(x))];
-  const toCheck = all.filter(needsCheck).length;
+  const routes = await getRoutes(supabase, company.id);
 
   return (
     <div className="space-y-8">
@@ -44,7 +40,6 @@ export default async function Settings() {
         <div>
           <h2 className="subtitle">Saved routes</h2>
           <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. TomTom routes were looked up when a new leg first came up.</p>
-          {toCheck > 0 && <p className="note mt-2">{toCheck} leg{toCheck > 1 ? "s were" : " was"} timed from the street or suburb centre because the address isn&apos;t on the map yet. Claims still go through. Approve it once if it looks right, or set the real time below (same From and To) and it&apos;s fixed for everyone.</p>}
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -53,12 +48,11 @@ export default async function Settings() {
             </thead>
             <tbody className="divide-y divide-line">
               {routes.map(({ id, source, accuracy, route: x }) => {
-                const approx = source === "tomtom" && APPROX[accuracy];
+                const label = (source === "tomtom" && APPROX[accuracy]) || SOURCE[source] || source;
                 return (
-                <tr key={id} className={approx ? "bg-amber-50/60" : ""}>
+                <tr key={id}>
                   <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}
-                    <div className={`text-xs ${approx ? "text-amber-700" : "text-ink-soft/60"}`}>{approx || (SOURCE[source] ?? source)}</div>
-                    {approx && <form action={approveRoute} className="mt-1.5"><input type="hidden" name="id" value={id} /><button className="btn btn-sm">Approve</button></form>}
+                    <div className="text-xs text-ink-soft/60">{label}</div>
                   </td>
                   <td className="p-3 text-right tabular-nums">{x.km}</td>
                   <td className="p-3 text-right tabular-nums">{x.peakMins}</td>

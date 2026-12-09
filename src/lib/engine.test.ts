@@ -166,26 +166,20 @@ describe("silly saved routes are ignored", () => {
   });
 });
 
-describe("approximate TomTom legs", () => {
+describe("street-only or suburb-centre TomTom legs", () => {
   const jobs: Job[] = [{ jobNo: "PFVK0119000010", builder: "B", address: "Lot 216, 14 Stockwhip Dr, Truganina", suburb: "Truganina", product: "HOP", direction: "install", rectification: false }];
   const yard = { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb" };
-  const base = [{ from: "14 Stockwhip Dr, Truganina", to: "Newcomb", km: 70, peakMins: 76, twoWay: false, source: "tomtom", accuracy: "exact" }];
-  it("street-only or suburb-centre legs count and don't block, but are marked", () => {
+  it("count like any other leg: nothing flagged, nothing blocked (a subbie queries it if unfair)", () => {
     const out = computeClaim(jobs, yard, [
-      { from: "Newcomb", to: "14 Stockwhip Dr, Truganina", km: 68, peakMins: 74, twoWay: false, source: "tomtom", accuracy: "suburb" }, ...base]);
-    expect(out.legs[0]).toMatchObject({ approx: "suburb", mins: 70 });
-    expect(out.legs[0].check).toBeUndefined();
-    expect(out.legs[1].approx).toBeUndefined();
+      { from: "Newcomb", to: "14 Stockwhip Dr, Truganina", km: 68, peakMins: 74, twoWay: false, source: "tomtom", accuracy: "suburb" },
+      { from: "14 Stockwhip Dr, Truganina", to: "Newcomb", km: 70, peakMins: 76, twoWay: false, source: "tomtom", accuracy: "street" }]);
+    expect(out.legs.map(l => l.mins)).toEqual([70, 72]);
+    expect(out.legs.some(l => l.check)).toBe(false);
     expect(out.missing).toHaveLength(0);
   });
-  it("once the office approves it, it's no longer marked", () => {
-    const out = computeClaim(jobs, yard, [
-      { from: "Newcomb", to: "14 Stockwhip Dr, Truganina", km: 68, peakMins: 74, twoWay: false, source: "approved", accuracy: "suburb" }, ...base]);
-    expect(out.legs[0].approx).toBeUndefined();
-  });
-  it("an approved route for one street never stands in for the whole suburb", () => {
+  it("a TomTom route for one street never stands in for the whole suburb", () => {
     const other: Job[] = [{ ...jobs[0], address: "3 Other St, Truganina" }];
-    const out = computeClaim(other, yard, [{ from: "Newcomb", to: "Truganina", km: 68, peakMins: 74, twoWay: false, source: "approved" }]);
-    expect(out.legs[0].check).toBe(true); // only borrowed (amber, must be worked out), never a straight match
+    const out = computeClaim(other, yard, [{ from: "Newcomb", to: "Truganina", km: 68, peakMins: 74, twoWay: false, source: "tomtom" }]);
+    expect(out.legs[0].check).toBe(true); // only borrowed (must be worked out), never a straight match
   });
 });

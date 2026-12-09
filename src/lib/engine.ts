@@ -40,8 +40,9 @@ export interface Route {
   km: number;
   peakMins: number;  // peak-traffic minutes, before the time factor
   twoWay: boolean;
-  source?: string;   // "reference" | "saved" | "approved" | "tomtom" | "estimated". Only reference/saved routes match a whole suburb.
-  accuracy?: string; // TomTom only: "exact" street number, "street" (number not on the map yet) or "suburb" (street not on the map yet)
+  source?: string;   // "reference" | "saved" | "tomtom" | "estimated". Only reference/saved routes match a whole suburb.
+  accuracy?: string; // TomTom only: "exact" street number, "street" (number not on the map yet) or "suburb" (street not on the map yet).
+                     // Used as normal: a subbie who thinks a leg is unfair queries it with proof.
 }
 
 export interface Yard { suburb: string; address: string }
@@ -58,8 +59,6 @@ export interface Leg {
   local?: boolean;      // both ends in the same suburb (routes saved by street address)
   guessed?: boolean;    // same-suburb hop with no saved route yet: uses LOCAL_HOP until one is estimated
   check?: boolean;      // this street had no time and none could be worked out: borrowed from another street in the same suburbs
-  approx?: "street" | "suburb"; // the map didn't know this exact address yet: timed from the street (or suburb centre). Doesn't block saving;
-                                // the office can confirm it, and a subbie who thinks it's unfair can query the leg with proof.
 }
 
 /** A hop between two addresses in the same suburb, before it has been estimated. Always well under the free minutes. */
@@ -186,7 +185,6 @@ export function computeClaim(jobs: Job[], yard: Yard, allRoutes: Route[], rules:
         km: r ? r.km : null, peakMins: r ? r.peakMins : null,
         mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
         ...(local ? { local: true, guessed: !found } : {}),
-        ...(found && found.source === "tomtom" && (found.accuracy === "street" || found.accuracy === "suburb") ? { approx: found.accuracy as "street" | "suburb" } : {}),
         ...(borrowed ? { check: true } : {}),
       });
     }
