@@ -97,6 +97,14 @@ export const formJobNo = (n: string) =>
 /** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
 export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
 
+/** The saved (peak) minutes that give this claimed time after the time factor: the smallest peak with
+ *  factorMins(peak) >= claimed. Used when the office makes an approved leg the usual time for everyone. */
+export function peakForClaimed(claimed: number, pct: number): number {
+  let peak = Math.max(1, Math.floor((claimed * 100) / Math.max(1, pct)) - 1);
+  while (factorMins(peak, pct) < claimed) peak++;
+  return peak;
+}
+
 const STREET_WORDS: [RegExp, string][] = [
   [/\bdrive\b/g, "dr"], [/\broad\b/g, "rd"], [/\bstreet\b/g, "st"], [/\bcourt\b/g, "ct"], [/\bavenue\b|\bav\b/g, "ave"],
   [/\bcrescent\b/g, "cres"], [/\bplace\b/g, "pl"], [/\bclose\b/g, "cl"], [/\bboulevard\b|\bbvd\b/g, "blvd"],
