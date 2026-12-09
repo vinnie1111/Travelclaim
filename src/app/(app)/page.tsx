@@ -77,7 +77,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           <p className="eyebrow">This month</p>
           <p className="money mt-0.5 text-[34px] leading-none">{dollars(thisMonth)}</p>
         </div>
-        <Link href="/claims/new" className="btn btn-primary pl-4">
+        <Link href="/claims/new" className="btn btn-primary hidden pl-4 sm:inline-flex">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           New claim
         </Link>
@@ -104,7 +104,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         <>
           <ul className="card divide-y divide-line/70 overflow-hidden">
             {list.map(c => (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+              <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4 has-[[data-gone]]:hidden">
                 <Link href={`/claims/${c.id}`} className="group min-w-0 flex-1">
                   <div className="text-[16px] font-semibold tracking-[-0.01em] group-hover:text-accent">{listDate(c.work_date)}</div>
                   <div className="muted mt-0.5 truncate">
