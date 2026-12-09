@@ -29,13 +29,15 @@ export default function BottomBar({ admin, waiting = 0 }: { admin: boolean; wait
       {/* Nearly solid: page text scrolls underneath it, and a see-through bar would mix with it. */}
       <div className="card flex items-center rounded-[26px] bg-white/95 px-1.5 py-1">
         {tab("/", "Claims", I.claims, claimsOn)}
-        {tab("/profile", "Profile", I.profile, path.startsWith("/profile"))}
+        {/* Subbies get just Claims, New claim and Profile; Rules and Team are for team admins only. */}
+        {admin && tab("/profile", "Profile", I.profile, path.startsWith("/profile"))}
         <Link href="/claims/new" aria-label="New claim"
           className="mx-1 -mt-7 grid size-[60px] shrink-0 place-items-center rounded-full bg-accent text-white ring-4 ring-white/80 shadow-[0_10px_24px_-8px_rgba(45,108,223,0.85)] transition active:scale-95">
           <svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </Link>
-        {admin ? tab("/settings", "Rules", I.rules, path.startsWith("/settings")) : <span className="flex-1" />}
-        {admin ? tab("/team", "Team", I.team, path.startsWith("/team"), waiting) : <span className="flex-1" />}
+        {!admin && tab("/profile", "Profile", I.profile, path.startsWith("/profile"))}
+        {admin && tab("/settings", "Rules", I.rules, path.startsWith("/settings"))}
+        {admin && tab("/team", "Team", I.team, path.startsWith("/team"), waiting)}
       </div>
     </nav>
   );
