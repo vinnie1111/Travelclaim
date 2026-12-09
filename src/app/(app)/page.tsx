@@ -61,7 +61,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const unsent = emailTo ? list.filter(c => !c.sent_at || changed(c)).map(c => c.id) : ids;
 
   const tab = (active: boolean) =>
-    `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_4px_12px_-6px_rgba(15,21,36,0.3)]" : "text-ink-soft hover:text-ink"}`;
+    `flex-1 rounded-full px-4 py-2 text-center text-[14px] font-semibold tracking-[-0.01em] transition ${active ? "bg-white text-ink shadow-[0_1px_2px_rgba(15,21,36,0.08),0_4px_10px_-4px_rgba(15,21,36,0.18)]" : "text-ink-soft hover:text-ink"}`;
 
   return (
     <div className="space-y-6">
@@ -82,7 +82,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           New claim
         </Link>
       </div>
-      <nav aria-label="Claim lists" className="flex gap-1 rounded-full border border-white/80 bg-white/60 p-1">
+      <nav aria-label="Claim lists" className="segment">
         <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>

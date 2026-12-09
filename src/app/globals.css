@@ -23,13 +23,16 @@
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 }
 
-/* Soft blue/grey vertical streaks at the top of every screen (same backdrop as the landing page). */
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-index: -1; pointer-events: none;
+/* Soft blue/grey vertical streaks behind every screen (same backdrop as the landing page).
+   Fixed and full height, so the pattern stays put while the cards scroll over it. A plain
+   fixed layer, no blur, so iPhones don't redraw it on scroll. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(60% 80% at 85% 0%, rgba(45,108,223,.24), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.55) 6px 8px, rgba(160,176,204,.13) 8px 13px),
-    linear-gradient(180deg, #e3e9f2, #f2f4f7);
-  mask-image: linear-gradient(180deg, #000 30%, transparent); }
+    radial-gradient(70% 45% at 90% 0%, rgba(45,108,223,.26), transparent 70%),
+    radial-gradient(60% 40% at 0% 100%, rgba(45,108,223,.12), transparent 70%),
+    linear-gradient(180deg, rgba(242,244,247,0) 0, rgba(242,244,247,.55) 45%, rgba(242,244,247,.35) 100%),
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.6) 6px 8px, rgba(160,176,204,.15) 8px 13px),
+    linear-gradient(180deg, #e2e8f2, #edf0f5 60%, #e8edf4); }
 
 @layer components {
   /* Type scale: page title, small caps label, big money figure. */
@@ -39,7 +42,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 340px; z-i
   .money { @apply font-display font-bold tracking-[-0.02em] tabular-nums; }
   .back { @apply inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition hover:text-accent; }
 
-  .card { @apply rounded-3xl border border-white/90 bg-white shadow-[0_1px_0_#fff_inset,0_1px_2px_rgba(15,21,36,0.04),0_24px_48px_-32px_rgba(15,21,36,0.28)]; }
+  /* Solid white panel: a crisp hairline edge plus a soft, layered shadow so it lifts off the stripes. */
+  .card { @apply rounded-[22px] border border-[rgba(15,21,36,0.07)] bg-white shadow-[0_1px_2px_rgba(15,21,36,0.06),0_4px_12px_-4px_rgba(15,21,36,0.08),0_24px_48px_-24px_rgba(31,52,110,0.28)]; }
+  /* Pill strip that holds tabs (To be paid / Paid claims): solid, slightly sunk into the page. */
+  .segment { @apply flex gap-1 rounded-full border border-[rgba(15,21,36,0.06)] bg-[#e4e9f1] p-1 shadow-[inset_0_1px_2px_rgba(15,21,36,0.08)]; }
   /* Cards are solid white, not frosted: a blur behind every card makes iPhones redraw it on each scroll and tap. */
   .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink shadow-[0_1px_2px_rgba(15,21,36,0.05)] transition duration-150 hover:border-[#cfd6e3] hover:bg-[#f8f9fb] active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
   .btn-primary { @apply border-accent bg-accent text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_8px_20px_-10px_rgba(45,108,223,0.8)] hover:border-[#245bc0] hover:bg-[#245bc0]; }
