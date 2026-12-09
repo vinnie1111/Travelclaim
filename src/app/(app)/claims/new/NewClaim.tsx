@@ -294,6 +294,12 @@ function DayClaim({ day, multi, routes, rules, yard, existing, onChange, onRemov
         )}
         <button className="btn min-h-12" onClick={onRemove} disabled={!!busy}>{multi ? "Remove" : "Start again"}</button>
       </div>
+      {!claim.missing.length && !checks && claim.legs.some(l => l.approx) && (
+        <p className="note">
+          A new street that isn&apos;t on the map yet is timed from the nearest point the map knows. You can still save.
+          If the time looks unfair, save the claim, then use &ldquo;Query a leg&rdquo; with proof.
+        </p>
+      )}
       {claim.missing.length > 0 && <p className="muted">Couldn&apos;t work out these legs automatically. Tap the button to try again.</p>}
       {!claim.missing.length && checks > 0 && (
         <p className="note">

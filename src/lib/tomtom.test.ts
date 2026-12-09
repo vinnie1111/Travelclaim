@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 vi.mock("server-only", () => ({}));
-import { nextWeekdayAt, tomtomLegs, goodHit } from "./tomtom";
+import { nextWeekdayAt, tomtomLegs, goodHit, geocode, splitAddress } from "./tomtom";
 import { plausibleRoute } from "./engine";
 
 describe("TomTom traffic time", () => {
@@ -37,9 +37,9 @@ describe("TomTom legs", () => {
       { fromAddress: "3 Tista Cl, Tarneit", toAddress: "151 Bellarine Hwy, Newcomb" },
       { fromAddress: "1 Nowhere St, Nowhere", toAddress: "151 Bellarine Hwy, Newcomb" },
     ], "08:00");
-    expect(out).toEqual([{ km: 61, peakMins: 68 }, { km: 61, peakMins: 68 }, null]);
+    expect(out).toEqual([{ km: 61, peakMins: 68, accuracy: "exact" }, { km: 61, peakMins: 68, accuracy: "exact" }, null]);
     const geo = urls.filter(u => u.includes("/geocode/"));
-    expect(geo).toHaveLength(4); // Newcomb, Lot 5 Tista, Tista, Nowhere
+    expect(geo).toHaveLength(6); // Newcomb, Lot 5 Tista, Tista, then Nowhere 3 ways (address, street, suburb)
     expect(geo.some(u => decodeURIComponent(u).includes("Lot 5"))).toBe(false); // lot numbers aren't street addresses
     const route = urls.find(u => u.includes("calculateRoute"))!;
     expect(route).toContain("traffic=true");
@@ -73,5 +73,45 @@ describe("TomTom wrong-place guard (8 Dec: Stockwhip Dr, Truganina came out 3,71
       : new Response(JSON.stringify({ routes: [{ summary: { lengthInMeters: 3711000, travelTimeInSeconds: 138420 } }] }))));
     expect(await tomtomLegs([{ fromAddress: "Lot 1709, 2 Torenia Dr, Tarneit", toAddress: "Lot 216, 14 Stockwhip Dr, Truganina" }], "08:00")).toEqual([null]);
     vi.unstubAllGlobals(); delete process.env.TOMTOM_API_KEY;
+  });
+});
+
+describe("Step-down when the map doesn't know a new estate address yet", () => {
+  afterEach(() => { vi.unstubAllGlobals(); delete process.env.TOMTOM_API_KEY; });
+  const vicAddr = (suburb: string) => ({ countrySubdivision: "Victoria", countrySubdivisionCode: "VIC", municipalitySubdivision: suburb });
+  // A fake map that knows Torenia Dr's number, Stockwhip Dr only as a street, Brand New Cct not at all.
+  function fakeMap() {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => {
+      const q = decodeURIComponent(u);
+      if (q.includes("/geocode/")) {
+        let results: object[] = [];
+        if (q.includes("Torenia")) results = [{ type: "Point Address", position: { lat: -37.8089, lon: 144.6802 }, address: vicAddr("Tarneit") }];
+        else if (q.includes("Stockwhip")) results = [{ type: "Street", position: { lat: -37.7527, lon: 144.6727 }, address: vicAddr("Truganina") }];
+        else if (q.includes("entityTypeSet=MunicipalitySubdivision") && q.includes("Truganina")) results = [{ type: "Geography", position: { lat: -37.80, lon: 144.73 }, address: vicAddr("Truganina") }];
+        else if (q.includes("Bellarine")) results = [{ type: "Street", position: { lat: -38.171, lon: 144.393 }, address: vicAddr("Newcomb") }];
+        return new Response(JSON.stringify({ results }));
+      }
+      return new Response(JSON.stringify({ routes: [{ summary: { lengthInMeters: 12000, travelTimeInSeconds: 1320 } }] }));
+    }));
+  }
+  it("splits lot, number, street and suburb", () => {
+    expect(splitAddress("Lot 216, 14 Stockwhip Dr, Truganina")).toMatchObject({ street: "14 Stockwhip Dr", name: "Stockwhip Dr", suburb: "Truganina", hasNumber: true });
+    expect(splitAddress("3A Tista Cl, Tarneit").name).toBe("Tista Cl");
+  });
+  it("exact number, then street only, then suburb centre", async () => {
+    process.env.TOMTOM_API_KEY = "test"; fakeMap();
+    expect(await geocode("Lot 1709, 2 Torenia Dr, Tarneit")).toMatchObject({ accuracy: "exact" });
+    expect(await geocode("Lot 216, 14 Stockwhip Dr, Truganina")).toMatchObject({ accuracy: "street" });
+    expect(await geocode("Lot 9, 7 Brand New Cct, Truganina")).toMatchObject({ accuracy: "suburb", lat: -37.80 });
+    expect(await geocode("1 Nowhere St, Atlantis")).toBeNull();
+  });
+  it("a leg is only as exact as its job ends; the yard doesn't count", async () => {
+    process.env.TOMTOM_API_KEY = "test"; fakeMap();
+    const out = await tomtomLegs([
+      { fromAddress: "Lot 1709, 2 Torenia Dr, Tarneit", toAddress: "Lot 216, 14 Stockwhip Dr, Truganina" },
+      { fromAddress: "Lot 216, 14 Stockwhip Dr, Truganina", toAddress: "151 Bellarine Hwy, Newcomb", toYard: true },
+      { fromAddress: "151 Bellarine Hwy, Newcomb", toAddress: "Lot 1709, 2 Torenia Dr, Tarneit", fromYard: true },
+    ], "08:00");
+    expect(out.map(o => o?.accuracy)).toEqual(["street", "street", "exact"]);
   });
 });

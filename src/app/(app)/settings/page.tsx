@@ -1,15 +1,20 @@
 import { redirect } from "next/navigation";
 import { getContext, getRoutes } from "@/lib/data";
 import { factorMins } from "@/lib/engine";
-import { saveRules, addRoute, deleteRoute } from "./actions";
+import { saveRules, addRoute, deleteRoute, approveRoute } from "./actions";
 
-const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", tomtom: "TomTom traffic", estimated: "Estimated" };
+const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", approved: "Office approved", tomtom: "TomTom traffic", estimated: "Estimated" };
+const APPROX: Record<string, string> = { street: "TomTom, from the street (number not on the map yet)", suburb: "TomTom, from the suburb centre (street not on the map yet)" };
 
 export default async function Settings() {
   const { supabase, profile, company } = await getContext();
   if (profile.role !== "admin") redirect("/");
   const r = company.rules;
-  const routes = await getRoutes(supabase, company.id);
+  const all = await getRoutes(supabase, company.id);
+  // Legs timed from the street or suburb centre come first, for the office to check once.
+  const needsCheck = (x: (typeof all)[number]) => x.source === "tomtom" && (x.accuracy === "street" || x.accuracy === "suburb");
+  const routes = [...all.filter(needsCheck), ...all.filter(x => !needsCheck(x))];
+  const toCheck = all.filter(needsCheck).length;
 
   return (
     <div className="space-y-8">
@@ -39,6 +44,7 @@ export default async function Settings() {
         <div>
           <h2 className="subtitle">Saved routes</h2>
           <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. TomTom routes were looked up when a new leg first came up.</p>
+          {toCheck > 0 && <p className="note mt-2">{toCheck} leg{toCheck > 1 ? "s were" : " was"} timed from the street or suburb centre because the address isn&apos;t on the map yet. Claims still go through. Approve it once if it looks right, or set the real time below (same From and To) and it&apos;s fixed for everyone.</p>}
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -46,9 +52,14 @@ export default async function Settings() {
               <tr><th className="p-3">Route</th><th className="p-3 text-right">km</th><th className="p-3 text-right">Peak</th><th className="p-3 text-right">Claimed</th><th className="p-3"></th></tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {routes.map(({ id, source, route: x }) => (
-                <tr key={id}>
-                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}<div className="text-xs text-ink-soft/60">{SOURCE[source] ?? source}</div></td>
+              {routes.map(({ id, source, accuracy, route: x }) => {
+                const approx = source === "tomtom" && APPROX[accuracy];
+                return (
+                <tr key={id} className={approx ? "bg-amber-50/60" : ""}>
+                  <td className="p-3 text-sm">{x.from} {x.twoWay ? "↔" : "→"} {x.to}
+                    <div className={`text-xs ${approx ? "text-amber-700" : "text-ink-soft/60"}`}>{approx || (SOURCE[source] ?? source)}</div>
+                    {approx && <form action={approveRoute} className="mt-1.5"><input type="hidden" name="id" value={id} /><button className="btn btn-sm">Approve</button></form>}
+                  </td>
                   <td className="p-3 text-right tabular-nums">{x.km}</td>
                   <td className="p-3 text-right tabular-nums">{x.peakMins}</td>
                   <td className="p-3 text-right tabular-nums">{factorMins(x.peakMins, r.timeFactorPct)}</td>
@@ -56,13 +67,14 @@ export default async function Settings() {
                     <form action={deleteRoute}><input type="hidden" name="id" value={id} /><button className="text-sm text-ink-soft/60 hover:text-red-600">Remove</button></form>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
         <form action={addRoute} className="card grid grid-cols-2 gap-3 p-4 sm:grid-cols-6">
-          <input name="from" placeholder="From suburb" className="input sm:col-span-2" required />
-          <input name="to" placeholder="To suburb" className="input sm:col-span-2" required />
+          <input name="from" placeholder="From" className="input sm:col-span-2" required />
+          <input name="to" placeholder="To" className="input sm:col-span-2" required />
           <input name="km" type="number" min="1" placeholder="km" className="input" required />
           <input name="peak" type="number" min="1" placeholder="Peak min" className="input" required />
           <label className="col-span-2 flex items-center gap-2 sm:col-span-3"><input type="checkbox" name="twoWay" className="size-4" /> Same both ways</label>

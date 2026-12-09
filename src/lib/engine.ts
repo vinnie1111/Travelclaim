@@ -40,7 +40,8 @@ export interface Route {
   km: number;
   peakMins: number;  // peak-traffic minutes, before the time factor
   twoWay: boolean;
-  source?: string;   // "reference" | "saved" | "tomtom" | "estimated". TomTom and estimated routes only ever match their exact addresses.
+  source?: string;   // "reference" | "saved" | "approved" | "tomtom" | "estimated". Only reference/saved routes match a whole suburb.
+  accuracy?: string; // TomTom only: "exact" street number, "street" (number not on the map yet) or "suburb" (street not on the map yet)
 }
 
 export interface Yard { suburb: string; address: string }
@@ -57,6 +58,8 @@ export interface Leg {
   local?: boolean;      // both ends in the same suburb (routes saved by street address)
   guessed?: boolean;    // same-suburb hop with no saved route yet: uses LOCAL_HOP until one is estimated
   check?: boolean;      // this street had no time and none could be worked out: borrowed from another street in the same suburbs
+  approx?: "street" | "suburb"; // the map didn't know this exact address yet: timed from the street (or suburb centre). Doesn't block saving;
+                                // the office can confirm it, and a subbie who thinks it's unfair can query the leg with proof.
 }
 
 /** A hop between two addresses in the same suburb, before it has been estimated. Always well under the free minutes. */
@@ -172,7 +175,7 @@ export function computeClaim(jobs: Job[], yard: Yard, allRoutes: Route[], rules:
       // Truganina can be 10+ km out for another street, so estimates never stand in for a whole suburb.
       const fromKey = a.yard && !local ? a.suburb : a.address, toKey = b.yard && !local ? b.suburb : b.address;
       const found = findRoute(routes, fromKey, toKey)
-        ?? (local ? null : findRoute(routes.filter(x => x.source !== "estimated" && x.source !== "tomtom"), a.suburb, b.suburb));
+        ?? (local ? null : findRoute(routes.filter(x => x.source === "reference" || x.source === "saved" || !x.source), a.suburb, b.suburb));
       // Normally a new street is worked out on upload. If that failed, borrow another street's time in the same suburbs
       // so the claim isn't stuck, and flag the leg to be checked.
       const borrowed = found || local ? null : suburbFallback(routes, a.suburb, b.suburb);
@@ -183,6 +186,7 @@ export function computeClaim(jobs: Job[], yard: Yard, allRoutes: Route[], rules:
         km: r ? r.km : null, peakMins: r ? r.peakMins : null,
         mins, plus: mins == null ? null : Math.max(0, mins - rules.freeMinsPerLeg),
         ...(local ? { local: true, guessed: !found } : {}),
+        ...(found && found.source === "tomtom" && (found.accuracy === "street" || found.accuracy === "suburb") ? { approx: found.accuracy as "street" | "suburb" } : {}),
         ...(borrowed ? { check: true } : {}),
       });
     }

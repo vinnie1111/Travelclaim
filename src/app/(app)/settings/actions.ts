@@ -42,3 +42,11 @@ export async function deleteRoute(fd: FormData) {
   await supabase.from("routes").delete().eq("id", String(fd.get("id"))).eq("company_id", company.id);
   revalidatePath("/settings");
 }
+
+/** The office checks a leg that was timed from the street or suburb centre and confirms it for the whole company. */
+export async function approveRoute(fd: FormData) {
+  const { supabase, company } = await admin();
+  const { error } = await supabase.from("routes").update({ source: "approved" }).eq("id", String(fd.get("id"))).eq("company_id", company.id);
+  if (error) throw new Error(/check|source/i.test(error.message) ? "One database step is still to do: run supabase/fix-13-address-accuracy.sql in Supabase > SQL Editor." : error.message);
+  revalidatePath("/settings");
+}

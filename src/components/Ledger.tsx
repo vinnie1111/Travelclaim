@@ -43,6 +43,11 @@ export default function Ledger({ claim }: { claim: ClaimResult }) {
                 <div className={`mt-0.5 text-[13px] tabular-nums ${l.mins == null || l.check ? "" : "text-ink-soft"}`}>
                   {l.km == null ? "" : `${l.km} km · `}{l.mins == null ? "needs a time" : `${l.mins} min`}{l.check ? " · check: time from another street" : ""}
                 </div>
+                {l.approx && !l.check && (
+                  <div className="mt-0.5 text-[12.5px] text-amber-700">
+                    {l.approx === "street" ? "Timed from the street: this house number isn't on the map yet" : "Timed from the suburb centre: this street isn't on the map yet"}
+                  </div>
+                )}
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[14px] font-semibold tabular-nums ${l.plus ? "bg-accent-soft text-accent" : "text-ink-soft/50"}`}>
                 {l.plus == null ? "" : `+${l.plus}`}
