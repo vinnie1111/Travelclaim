@@ -8,16 +8,22 @@ import { addSheet, joinTo, settle, type Batch, type Day } from "@/lib/join-sheet
 
 const OK_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_SIDE = 7800; // Claude can't take images over 8000 px on a side (long scrolling screenshots)
+const PHOTO_SIDE = 2800; // camera photos are 4000+ px: this keeps every row sharp but uploads fast on one bar of signal
 
-/** Re-saves the picture as JPEG when it's big, very tall, or a format Claude can't read (e.g. iPhone HEIC photos). */
-async function shrink(file: File): Promise<Blob> {
+/**
+ * Re-saves the picture as JPEG when it's big, very tall, or a format Claude can't read (e.g. iPhone HEIC photos).
+ * Camera photos are always re-saved: that also turns them the right way up (phones store "rotate me" as a tag Claude may not see).
+ */
+async function shrink(file: File, photo = false): Promise<Blob> {
   const img = await createImageBitmap(file).catch(() => null);
   if (!img) {
     if (OK_TYPES.includes(file.type)) return file;
-    throw new Error("That file isn't a picture this phone can open. Take a normal screenshot (side button + volume up) and try again.");
+    throw new Error(photo
+      ? "That photo couldn't be opened. Take it again with the phone's normal camera."
+      : "That file isn't a picture this phone can open. Take a normal screenshot (side button + volume up) and try again.");
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
-  if (file.size < 3_500_000 && scale === 1 && OK_TYPES.includes(file.type)) return file;
+  const scale = Math.min(1, (photo ? PHOTO_SIDE : MAX_SIDE) / Math.max(img.width, img.height));
+  if (!photo && file.size < 3_500_000 && scale === 1 && OK_TYPES.includes(file.type)) return file;
   const c = document.createElement("canvas");
   c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
@@ -58,33 +64,38 @@ export default function NewClaim({ routes, rules, yard, existing = [] }: { route
   const { days, loose } = batch;
   const setDays = (f: (ds: Day[]) => Day[]) => setBatch(b => ({ ...b, days: f(b.days) }));
   const [otherDate, setOtherDate] = useState("");
-  const [reading, setReading] = useState<{ n: number; of: number } | null>(null);
+  const [reading, setReading] = useState<{ n: number; of: number; photo: boolean } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [notes, setNotes] = useState<string[]>([]); // e.g. "some rows hard to read" on a photo
   const [savingAll, setSavingAll] = useState(false);
 
   const update = (id: number, patch: Partial<Day>) => setDays(ds => ds.map(d => (d.id === id ? { ...d, ...patch } : d)));
   const ready = (d: Day) => { const c = computeClaim(d.jobs, yard, routes, rules); return c.legs.length > 0 && !c.missing.length && !c.legs.some(l => l.check); };
 
-  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+  async function pick(e: React.ChangeEvent<HTMLInputElement>, photo = false) {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
     if (!files.length) return;
-    setErrors([]);
+    setErrors([]); setNotes([]);
     let added = false;
+    const word = photo ? "Photo" : "Screenshot";
+    const label = (i: number) => (files.length > 1 ? `${word} ${i + 1} of ${files.length}: ` : "");
     for (let i = 0; i < files.length; i++) {
-      setReading({ n: i + 1, of: files.length });
+      setReading({ n: i + 1, of: files.length, photo });
       try {
         const fd = new FormData();
-        const blob = await shrink(files[i]);
+        const blob = await shrink(files[i], photo);
         fd.append("file", blob, blob === files[i] ? files[i].name : "run-sheet.jpg");
+        fd.append("source", photo ? "photo" : "screenshot");
         const out = await call("/api/run-sheet", { method: "POST", body: fd });
         if (out.added) added = true;
+        if (out.unclear) setNotes(ns => [...ns, `${label(i)}${out.unclear} Check the jobs below match the run sheet. If any are wrong or missing, ${photo ? "retake the photo" : "take a clearer screenshot"}.`]);
         // Same date as a day already picked: it's the rest of that run sheet, so join them.
         // No date (bottom half of a long list): joined to the day it overlaps with.
         const id = Date.now() + i;
         setBatch(b => addSheet(b, out.sheet, id, out.screenshotPath, out.existing));
       } catch (err) {
-        setErrors(es => [...es, `${files.length > 1 ? `Screenshot ${i + 1} of ${files.length}: ` : ""}${(err as Error).message}`]);
+        setErrors(es => [...es, `${label(i)}${(err as Error).message}`]);
       }
     }
     setBatch(b => settle(b, true)); // no overlap but only one day picked: it's that day
@@ -117,22 +128,41 @@ export default function NewClaim({ routes, rules, yard, existing = [] }: { route
         <h1 className="title mt-5">{days.length === 1 ? longDate(days[0].date) : "New claim"}</h1>
       </div>
 
-      <label className={`card group flex cursor-pointer flex-col items-center gap-2 text-center outline-2 -outline-offset-8 outline-dashed outline-accent/25 transition ${days.length ? "px-5 py-6" : "px-6 py-12"} ${reading ? "pointer-events-none opacity-80" : "hover:outline-accent/60"}`}>
-        <input type="file" accept="image/*" multiple className="sr-only" onChange={pick} disabled={!!reading || savingAll} />
-        <span className={`mb-2 grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent ${reading ? "animate-pulse" : "transition group-hover:scale-105"}`}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-          </svg>
-        </span>
-        <span className="subtitle">
-          {reading ? `Reading screenshot ${reading.n} of ${reading.of}…` : days.length ? "Add more screenshots" : "Choose run sheet screenshots"}
-        </span>
-        <span className="muted max-w-xs">
-          {reading ? "About 10 to 30 seconds each. Keep the app open." : "Pick one or several. Each day becomes its own claim, and two screenshots of the same day are joined."}
-        </span>
-      </label>
+      <div className={`card space-y-4 outline-2 -outline-offset-8 outline-dashed outline-accent/25 ${days.length ? "px-5 py-5" : "px-5 py-8"}`}>
+        {reading ? (
+          <div className="flex flex-col items-center gap-2 py-4 text-center" role="status">
+            <span className="mb-2 grid size-12 animate-pulse place-items-center rounded-2xl bg-accent-soft text-accent">{reading.photo ? <CameraIcon /> : <UploadIcon />}</span>
+            <span className="subtitle">Reading {reading.photo ? "photo" : "screenshot"}{reading.of > 1 ? ` ${reading.n} of ${reading.of}` : ""}…</span>
+            <span className="muted max-w-xs">About 10 to 30 seconds{reading.of > 1 ? " each" : ""}. Keep the app open.</span>
+          </div>
+        ) : (
+          <>
+            {!days.length && (
+              <div className="space-y-1 text-center">
+                <p className="subtitle">Add your run sheet</p>
+                <p className="muted mx-auto max-w-xs">Using the portal on an iPad or computer? Take a photo of the screen. On your phone? Pick screenshots.</p>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <label className={`btn btn-primary min-h-14 cursor-pointer gap-2 px-3 text-base ${savingAll ? "pointer-events-none opacity-60" : ""}`}>
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={e => pick(e, true)} disabled={savingAll} />
+                <CameraIcon /> {days.length ? "Another photo" : "Take photo"}
+              </label>
+              <label className={`btn min-h-14 cursor-pointer gap-2 px-3 text-base ${savingAll ? "pointer-events-none opacity-60" : ""}`}>
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={e => pick(e)} disabled={savingAll} />
+                <UploadIcon /> Screenshots
+              </label>
+            </div>
+            <p className="muted text-center text-[13px] leading-snug">
+              <b className="text-ink">Photo tips:</b> hold the phone square to the screen, fill the frame with the jobs, tilt a little to dodge glare, hold steady.
+              {days.length ? " If the jobs don't all fit, scroll and take another: they join up." : ""}
+            </p>
+          </>
+        )}
+      </div>
 
       {errors.map((e, i) => <p key={i} className="error">{e}</p>)}
+      {!reading && notes.map((n, i) => <p key={i} className="note">{n}</p>)}
 
       {!reading && loose.map(l => (
         <div key={l.id} className="card space-y-3 p-4">
@@ -167,6 +197,22 @@ export default function NewClaim({ routes, rules, yard, existing = [] }: { route
       )}
       {days.length > 1 && !open.length && <Link href="/" className="btn btn-primary w-full">Done, back to claims</Link>}
     </div>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
+function UploadIcon() {
+  return (
+    <svg className="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </svg>
   );
 }
 
@@ -226,7 +272,7 @@ function DayClaim({ day, multi, routes, rules, yard, existing, onChange, onRemov
       {day.shots > 1 && <p className="muted">Joined from {day.shots} screenshots of this day.</p>}
       {olds.length > 0 && <ReplaceChoice olds={olds} target={target} onPick={id => onChange({ replace: id })} />}
       {day.date > today && <p className="note">That date is in the future. Check the date above is the day you worked.</p>}
-      {unread > 0 && <p className="note">{unread} job{unread > 1 ? "s" : ""} on the screenshot had no readable address and {unread > 1 ? "were" : "was"} left out. If that&apos;s wrong, take a clearer screenshot and try again.</p>}
+      {unread > 0 && <p className="note">{unread} job{unread > 1 ? "s" : ""} on the screenshot had no readable address and {unread > 1 ? "were" : "was"} left out. If that&apos;s wrong, take a clearer photo or screenshot and try again.</p>}
       {claim.legs.length === 0 ? (
         <p className="note">Every job on this run sheet is a rectification, so there is no travel claim for this day.</p>
       ) : (
