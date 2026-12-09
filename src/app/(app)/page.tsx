@@ -96,7 +96,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
           ) : (
             <>
               <p className="subtitle">No claims waiting to be paid</p>
-              <p className="muted mx-auto mt-1.5 max-w-xs">Take a screenshot of your run sheet at the end of the day, then tap New claim.</p>
+              <p className="muted mx-auto mt-1.5 max-w-xs">At the end of the day, tap New claim and take a photo or screenshot of your run sheet.</p>
             </>
           )}
         </div>
