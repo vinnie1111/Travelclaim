@@ -42,13 +42,13 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .money { @apply font-display font-bold tracking-[-0.02em] tabular-nums; }
   .back { @apply inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition hover:text-accent; }
 
-  /* Glass panel without blur (blur makes iPhones redraw on every scroll): mostly white with a light
-     top-to-bottom sheen so the stripes faintly show through, a bright inner edge, a hairline outline
+  /* Glass panel without blur (blur makes iPhones redraw on every scroll): about 75% see-through (Vinnie's pick:
+     as clear as possible while text stays readable; grey text still passes contrast checks), a light sheen, a bright inner edge, a hairline outline
      and a soft cobalt-tinted shadow. */
   .card { @apply rounded-[22px] border border-white/80;
     background:
-      radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.55), transparent 60%),
-      linear-gradient(180deg, rgba(255,255,255,.74), rgba(248,250,255,.58));
+      radial-gradient(120% 60% at 0% 0%, rgba(255,255,255,.15), transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,.25), rgba(248,250,255,.15));
     box-shadow: 0 0 0 1px rgba(15,21,36,.045), inset 0 1px 0 rgba(255,255,255,.95), 0 2px 4px -2px rgba(15,21,36,.06), 0 18px 40px -20px rgba(31,52,110,.30); }
   /* Pill strip that holds tabs (To be paid / Paid claims): a see-through groove, slightly sunk into the page. */
   .segment { @apply flex gap-1 rounded-full border border-white/70 bg-[rgba(214,222,236,0.45)] p-1 shadow-[inset_0_1px_3px_rgba(15,21,36,0.10),0_1px_0_rgba(255,255,255,0.7)]; }
