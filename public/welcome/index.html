@@ -89,32 +89,56 @@
   /* 2 · the signature move: the run sheet turns into the claim as you scroll */
   .forge { height: 100svh; display: grid; grid-template-columns: 0.9fr 1.1fr; gap: var(--sc-8); align-items: center;
            max-width: 1180px; margin: 0 auto; padding: var(--sc-9) var(--sc-gutter) var(--sc-6); }
-  .forge__say { position: relative; min-height: 12rem; }
-  .forge__say p { position: absolute; inset: 0 auto auto 0; font: 600 var(--sc-t-xl)/1.15 var(--sc-font-display); letter-spacing: -0.02em; max-width: 18ch; }
+  /* The forge is driven by STEP (0 read, 1 merge, 2 legs, 3 total), not by raw scroll. Scroll only
+     picks the step; every change between steps is a timed transition, so wherever the thumb stops
+     the card is in a finished state. The markup ships at step 3 ($108.00) so no-JS shows the claim. */
+  .forge__say { position: relative; min-height: 9rem; }
+  .forge__say p { position: absolute; inset: 0 auto auto 0; margin: 0; font: 600 var(--sc-t-xl)/1.15 var(--sc-font-display); letter-spacing: -0.02em; max-width: 18ch;
+                  opacity: 0; transform: translateY(10px); transition: opacity .4s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
   .forge__say p em { font-style: normal; color: var(--sc-accent); }
+  .forge[data-step="0"] .say[data-s="0"], .forge[data-step="1"] .say[data-s="1"],
+  .forge[data-step="2"] .say[data-s="2"], .forge[data-step="3"] .say[data-s="3"] { opacity: 1; transform: none; transition-delay: .12s; }
   .sheet { padding: var(--sc-6); font-family: var(--sc-font-text); }
   .forge-act { background: linear-gradient(180deg, #f2f4f7, #eaeef5); }
   .sheet__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sc-3); }
   .sheet__head b { font: 600 1rem/1 var(--sc-font-display); }
   .sheet__head small { color: var(--sc-ink-soft); font-size: .8rem; }
+  .swap { display: inline-grid; justify-items: end; }
+  .swap > * { grid-area: 1 / 1; transition: opacity .3s ease, transform .3s ease; white-space: nowrap; }
+  .swap > :last-child { opacity: 0; transform: translateY(6px); }
   .rows { position: relative; }
-  .row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line);
-         transition: opacity .35s, transform .35s, height .35s; font-size: .95rem; }
+  .row { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line);
+         font-size: .95rem; position: relative; max-height: 4.5rem; }
   .row i { font-style: normal; font: 500 .75rem/1 "Geist Mono", monospace; color: var(--sc-ink-soft); }
+  .row .place { display: grid; gap: 2px; min-width: 0; }
+  .row .place small { font-size: .74rem; color: var(--sc-ink-soft); line-height: 1.35; max-height: 1.4em; overflow: hidden;
+                      transition: color .3s ease, max-height .4s ease, opacity .3s ease; }
+  /* once the legs arrive the street names have done their job: fold them away to make room */
+  .forge[data-step="2"] .row .place small, .forge[data-step="3"] .row .place small { max-height: 0; opacity: 0; }
   .row .tag { font: 500 .72rem/1 "Geist Mono", monospace; color: var(--sc-ink-soft); }
-  .row.dup { overflow: hidden; }
-  .forge[data-step="1"] .row.dup, .forge[data-step="2"] .row.dup, .forge[data-step="3"] .row.dup { opacity: 0; transform: translateY(-38px); height: 0; padding: 0; border: 0; }
-  .row.stop .tag::after { content: ""; }
-  .forge[data-step="1"] .row.stop .tag, .forge[data-step="2"] .row.stop .tag, .forge[data-step="3"] .row.stop .tag { color: var(--sc-accent); }
-  .legs { margin-top: var(--sc-4); max-height: 0; overflow: hidden; transition: max-height .45s ease; }
+  .row.dup { overflow: hidden; transition: max-height .45s cubic-bezier(.4,0,.2,1) .5s, padding .45s cubic-bezier(.4,0,.2,1) .5s,
+                                         opacity .3s ease .55s, transform .45s cubic-bezier(.4,0,.2,1) .5s, border-color .3s ease .5s; }
+  /* step 1: the three jobs at 9 Peatland Rd light up, then #4 and #5 slide up into #3 */
+  .forge[data-step="1"] .row.same .place small { color: var(--sc-accent); }
+  .forge:not([data-step="0"]) .row.dup { max-height: 0; padding-block: 0; opacity: 0; transform: translateY(-2.2rem); border-top-color: transparent; }
+  .forge:not([data-step="0"]) .swap > :first-child { opacity: 0; transform: translateY(-6px); transition-delay: .5s; }
+  .forge:not([data-step="0"]) .swap > :last-child { opacity: 1; transform: none; transition-delay: .65s; }
+  .forge:not([data-step="0"]) .row.stop .tag b { color: var(--sc-accent); }
+  .row.stop .tag b { font-weight: 600; transition: color .3s; }
+  .legs { margin-top: var(--sc-3); max-height: 0; overflow: hidden; transition: max-height .5s ease; }
   .forge[data-step="2"] .legs, .forge[data-step="3"] .legs { max-height: 14rem; }
   .legs .leg { opacity: 0; transform: translateX(-12px); transition: opacity .35s, transform .35s; font-size: .9rem; }
   .forge[data-step="2"] .legs .leg, .forge[data-step="3"] .legs .leg { opacity: 1; transform: none; }
   .legs .leg:nth-child(2) { transition-delay: .08s; } .legs .leg:nth-child(3) { transition-delay: .16s; } .legs .leg:nth-child(4) { transition-delay: .24s; }
-  .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: var(--sc-4); padding-top: var(--sc-4); border-top: 2px solid var(--sc-ink);
-           opacity: .25; transition: opacity .35s; }
-  .forge[data-step="3"] .total { opacity: 1; }
-  .total span { color: var(--sc-ink-soft); font-size: .9rem; }
+  /* the total is not on the card until there is a total: no grey $0.00 ever sits there waiting */
+  .total { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--sc-3); border-top: 2px solid var(--sc-ink);
+           max-height: 0; margin-top: 0; padding-top: 0; opacity: 0; overflow: hidden; border-top-color: transparent;
+           transition: max-height .45s ease, margin .45s ease, padding .45s ease, opacity .35s ease, border-color .35s ease; }
+  .forge[data-step="3"] .total { max-height: 6rem; margin-top: var(--sc-4); padding-top: var(--sc-4); opacity: 1; border-top-color: var(--sc-ink); }
+  .total span { color: var(--sc-ink-soft); font-size: .85rem; line-height: 1.35; }
+  .total span b { display: block; color: var(--sc-ink); font: 600 .95rem/1.2 var(--sc-font-display); }
+  .total span b::before { content: "✓"; display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-right: 6px; border-radius: 50%;
+                          background: var(--sc-accent); color: #fff; font-size: .7rem; vertical-align: -2px; }
   .total strong { font: 800 2.6rem/1 var(--sc-font-display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 
   /* 3 · rules: flow, split, trail-anchored */
@@ -143,17 +167,31 @@
     .hero h1, .close h2 { font-size: var(--sc-t-2xl); }
     .scene { height: 400px; }
     .chip { right: 0; top: 2%; bottom: auto; }
-    .forge { gap: var(--sc-5); padding-top: calc(var(--sc-8) + 1rem); align-content: start; }
-    .forge__say { min-height: 6.5rem; }
+    .forge { gap: var(--sc-4); padding-top: calc(var(--sc-8) + 1.1rem); padding-bottom: var(--sc-4); align-content: start; }
+    .legs .leg { font-size: .86rem; padding: 7px 0; }
+    .forge__say { min-height: 4.6rem; }
     .forge__say p { font-size: var(--sc-t-lg); }
-    .sheet { padding: var(--sc-4); }
+    .sheet { padding: var(--sc-4) var(--sc-4) var(--sc-4) calc(var(--sc-4) + 4px); }
+    .total strong { font-size: 2.2rem; }
     .rules li { grid-template-columns: 6.5rem 1fr; }
     .rules .sc-stack { position: static; }
   }
+  /* short phone screens (iPhone SE / mini with Safari's bars showing): keep the finished claim on screen */
+  @media (max-width: 760px) and (max-height: 650px) {
+    .forge { gap: var(--sc-2); padding-top: 4.4rem; }
+    .forge__say { min-height: 3.4rem; }
+    .forge__say p { font-size: 1.08rem; }
+    .sheet { padding-block: var(--sc-3); }
+    .sheet__head { margin-bottom: var(--sc-2); }
+    .row { padding: 6px 0; }
+    .legs { margin-top: var(--sc-2); }
+    .legs .leg { padding: 5px 0; font-size: .82rem; }
+    .forge[data-step="3"] .total { margin-top: var(--sc-3); padding-top: var(--sc-3); }
+    .total strong { font-size: 1.9rem; }
+  }
+  /* reduced motion: the script parks the card on the finished claim; nothing slides or counts */
   @media (prefers-reduced-motion: reduce) {
-    .forge .row.dup { display: none; }
-    .forge .legs { max-height: none; }
-    .forge .legs .leg, .forge .total { opacity: 1; transform: none; }
+    .forge *, .forge *::before { transition: none !important; }
   }
 </style>
 </head>
@@ -202,21 +240,21 @@
   <!-- 2 · PEAK: the signature move. The run sheet becomes the claim under your thumb. -->
   <section id="how" data-sc-act="pin" data-sc-span="3.2" data-sc-drift="#eef1f6" class="forge-act">
     <div data-sc-stage>
-      <div class="forge" data-step="0">
+      <div class="forge" data-step="3">
         <div class="forge__say" aria-live="polite">
-          <p data-sc-cue="0 0.24 0">Your run sheet, <em>as it is</em>. Five jobs, one day.</p>
-          <p data-sc-cue="0.24 0.5">Same address? <em>One stop.</em> Rectifications are left off for you.</p>
-          <p data-sc-cue="0.5 0.76">Every leg gets its agreed time, <em>the same every time</em>.</p>
-          <p data-sc-cue="0.76">Minutes over 30 add up. <em>Claim done.</em></p>
+          <p class="say" data-s="0">Your run sheet, <em>as it is</em>. Five jobs, one day.</p>
+          <p class="say" data-s="1">Three jobs, one address? <em>One stop.</em></p>
+          <p class="say" data-s="2">Every leg gets its agreed time, <em>the same every time</em>.</p>
+          <p class="say" data-s="3">Minutes over 30 add up. <em>Claim done.</em></p>
         </div>
         <div class="sheet glass">
-          <div class="sheet__head"><b>Run sheet · Fri 4 Dec</b><small>5 jobs</small></div>
+          <div class="sheet__head"><b>Run sheet · Fri 4 Dec</b><small class="swap"><span>5 jobs</span><span>5 jobs · 3 stops</span></small></div>
           <div class="rows">
-            <div class="row"><i>#1</i><span>Werribee</span><span class="tag">Dismantle</span></div>
-            <div class="row"><i>#2</i><span>Manor Lakes</span><span class="tag">Dismantle</span></div>
-            <div class="row stop"><i>#3</i><span>Fraser Rise</span><span class="tag">3 jobs · 1 stop</span></div>
-            <div class="row dup"><i>#4</i><span>Fraser Rise</span><span class="tag">Install</span></div>
-            <div class="row dup"><i>#5</i><span>Fraser Rise</span><span class="tag">Dismantle</span></div>
+            <div class="row"><i>#1</i><span class="place">Werribee<small>2 Craigavon Dr</small></span><span class="tag">Dismantle</span></div>
+            <div class="row"><i>#2</i><span class="place">Manor Lakes<small>20 Sapium View</small></span><span class="tag">Dismantle</span></div>
+            <div class="row stop same"><i>#3</i><span class="place">Fraser Rise<small>9 Peatland Rd</small></span><span class="tag swap"><span>Install</span><span><b>3 jobs › 1 stop</b></span></span></div>
+            <div class="row dup same"><i>#4</i><span class="place">Fraser Rise<small>9 Peatland Rd</small></span><span class="tag">Install</span></div>
+            <div class="row dup same"><i>#5</i><span class="place">Fraser Rise<small>9 Peatland Rd</small></span><span class="tag">Dismantle</span></div>
           </div>
           <div class="legs">
             <div class="leg"><span>Yard › Werribee</span><span>55 km · 59 min</span><span>+29</span></div>
@@ -224,7 +262,7 @@
             <div class="leg"><span>Manor Lakes › Fraser Rise</span><span>40 km · 49 min</span><span>+19</span></div>
             <div class="leg"><span>Fraser Rise › Yard</span><span>85 km · 90 min</span><span>+60</span></div>
           </div>
-          <div class="total"><span>108 paid minutes @ $1</span><strong data-total>$0.00</strong></div>
+          <div class="total"><span><b>Claim ready</b>108 paid minutes @ $1</span><strong data-total>$108.00</strong></div>
         </div>
       </div>
     </div>
@@ -260,22 +298,54 @@
 
 <script src="/welcome/scrollcraft.js"></script>
 <script>
-  ScrollCraft.mount(document.body);
-  // Signature move: the forge reads its act's progress (--sc-p) and steps the sheet through
-  // read > merge > legs > total, counting the total up to the real $108 from 4 Dec.
+  // Signature move. Scroll only chooses the STEP (read > merge > legs > total); every change
+  // between steps is a timed CSS transition, and the $108 count-up runs on the clock once the
+  // total step is reached. So however slowly or briefly the reader scrolls (iOS momentum,
+  // home-screen app, a stop halfway) the card always rests in a finished state, never on a
+  // half-counted number. Markup ships at step 3 / $108.00, so a script failure shows the claim.
   (function () {
-    var act = document.querySelector('.forge-act'), forge = act && act.querySelector('.forge'), out = act && act.querySelector('[data-total]');
-    if (!act) return;
-    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, last = -1;
-    function tick() {
-      var p = parseFloat(getComputedStyle(act).getPropertyValue('--sc-p')) || 0;
-      var step = reduce ? 3 : p < 0.24 ? 0 : p < 0.5 ? 1 : p < 0.76 ? 2 : 3;
-      if (step !== last) { forge.setAttribute('data-step', step); last = step; }
-      var t = reduce ? 1 : Math.min(1, Math.max(0, (p - 0.76) / 0.16));
-      out.textContent = '$' + (108 * (1 - Math.pow(1 - t, 3))).toFixed(2);
-      requestAnimationFrame(tick);
+    var act = document.querySelector('.forge-act');
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (act && reduce) act.setAttribute('data-sc-span', '1.4');   // nothing to step through: a short hold
+    var sc = null;
+    try { sc = ScrollCraft.mount(document.body); } catch (e) {}
+    if (!act || reduce) return;                                     // reduced motion: finished claim, as shipped
+    var forge = act.querySelector('.forge'), out = act.querySelector('[data-total]');
+    var last = -1, raf = 0, countRaf = 0;
+    function progress() {
+      var top = act.getBoundingClientRect().top, travel = Math.max(act.offsetHeight - innerHeight, 1);
+      return Math.min(1, Math.max(0, -top / travel));
     }
-    requestAnimationFrame(tick);
+    function money(v) { return '$' + v.toFixed(2); }
+    function countUp() {
+      cancelAnimationFrame(countRaf);
+      var t0 = 0, dur = 1100;
+      out.textContent = money(0);
+      function f(now) {
+        if (!t0) t0 = now;
+        var t = Math.min(1, (now - t0) / dur);
+        out.textContent = money(108 * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) countRaf = requestAnimationFrame(f); else out.textContent = money(108);
+      }
+      countRaf = requestAnimationFrame(f);
+    }
+    function update() {
+      raf = 0;
+      var p = progress();
+      var step = p < 0.22 ? 0 : p < 0.46 ? 1 : p < 0.7 ? 2 : 3;
+      if (step === last) return;
+      var from = last; last = step;
+      forge.setAttribute('data-step', step);
+      if (step === 3) { if (from === -1) out.textContent = money(108); else setTimeout(countUp, 250); }
+      else { cancelAnimationFrame(countRaf); out.textContent = money(108); }
+    }
+    function queue() { if (!raf) raf = requestAnimationFrame(update); }
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    addEventListener('pageshow', function () { last = -1; queue(); });   // back/forward cache on iOS
+    // fonts and the engine's layout can shift the act after load; re-check a few times
+    [0, 300, 1200].forEach(function (ms) { setTimeout(queue, ms); });
+    update();
   })();
 </script>
 </body>
