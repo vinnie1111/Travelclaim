@@ -58,6 +58,8 @@ export type Accuracy = "exact" | "street" | "suburb";
 export type Place = Point & { accuracy: Accuracy };
 const RANK: Record<Accuracy, number> = { exact: 0, street: 1, suburb: 2 };
 export const worst = (a: Accuracy, b: Accuracy): Accuracy => (RANK[a] >= RANK[b] ? a : b);
+/** True only if `now` is a closer find than `before` (suburb centre > street > exact house number). */
+export const moreExact = (now: Accuracy, before: Accuracy | undefined): boolean => RANK[now] < RANK[before ?? "exact"];
 
 /** Split "Lot 216, 14 Stockwhip Dr, Truganina" into the street line without the lot, the street name without
  *  the number, and the suburb. */

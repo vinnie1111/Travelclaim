@@ -116,7 +116,7 @@ export default async function Team() {
               </li>
             ))}
           </ul>
-          <p className="muted">Approved minutes are paid on top of the claim. The contractor sees your answer on their claim.</p>
+          <p className="muted">Approved minutes are paid on top of that one claim. They never change the saved time for anyone else. The contractor sees your answer on their claim.</p>
         </section>
       )}
 

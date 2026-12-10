@@ -3,18 +3,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { decideQuery } from "../claims/queries";
 
-/** Approve or decline a leg query. Decline can carry a short reason the subbie sees. */
+/** Approve or decline a leg query, for this one claim only. Decline can carry a short reason the contractor sees. */
 export default function QueryDecide({ id }: { id: string }) {
   const router = useRouter();
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [forAll, setForAll] = useState(false);
   async function go(approve: boolean) {
     setBusy(true);
-    const r = await decideQuery(id, approve, note, approve && forAll);
+    const r = await decideQuery(id, approve, note);
     setBusy(false);
-    if (r.error) alert(r.error); else { if ("warning" in r && r.warning) alert(r.warning); router.refresh(); }
+    if (r.error) alert(r.error); else router.refresh();
   }
   return declining ? (
     <div className="flex w-full flex-col gap-2">
@@ -25,15 +24,9 @@ export default function QueryDecide({ id }: { id: string }) {
       </div>
     </div>
   ) : (
-    <div className="w-full space-y-2">
-    <label className="flex items-start gap-2 text-sm text-ink-soft">
-      <input type="checkbox" className="mt-0.5 size-4 accent-accent" checked={forAll} onChange={e => setForAll(e.target.checked)} />
-      <span>Make this the usual time for this leg, for everyone. Tick it if the map had the street wrong. Leave it for a one-off delay like a crash.</span>
-    </label>
     <div className="flex w-full gap-2">
       <button type="button" className="btn btn-sm btn-primary flex-1" disabled={busy} onClick={() => go(true)}>{busy ? "…" : "Approve"}</button>
       <button type="button" className="btn btn-sm flex-1" disabled={busy} onClick={() => setDeclining(true)}>Decline</button>
-    </div>
     </div>
   );
 }

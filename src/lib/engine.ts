@@ -107,12 +107,14 @@ export const formJobNo = (n: string) =>
 /** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
 export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
 
-/** The saved (peak) minutes that give this claimed time after the time factor: the smallest peak with
- *  factorMins(peak) >= claimed. Used when the office makes an approved leg the usual time for everyone. */
-export function peakForClaimed(claimed: number, pct: number): number {
-  let peak = Math.max(1, Math.floor((claimed * 100) / Math.max(1, pct)) - 1);
-  while (factorMins(peak, pct) < claimed) peak++;
-  return peak;
+/** The saved route this leg uses, if TomTom only found one of its addresses roughly (the street or the suburb
+ *  centre, because the map didn't know the house number or street yet). These are looked up again each time
+ *  they come up, and updated for everyone once the map finds the address more exactly. Nothing else, such as an
+ *  approved leg query for a crash or a jam, ever changes a saved time. */
+export function approximateRoute(routes: Route[], leg: Pick<Leg, "fromKey" | "toKey">): Route | null {
+  if (!leg.fromKey || !leg.toKey) return null;
+  const r = findRoute(routes, leg.fromKey, leg.toKey);
+  return r && r.source === "tomtom" && (r.accuracy === "street" || r.accuracy === "suburb") ? r : null;
 }
 
 const STREET_WORDS: [RegExp, string][] = [

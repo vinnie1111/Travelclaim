@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 vi.mock("server-only", () => ({}));
-import { nextWeekdayAt, tomtomLegs, goodHit, geocode, splitAddress } from "./tomtom";
+import { nextWeekdayAt, tomtomLegs, goodHit, geocode, splitAddress, moreExact } from "./tomtom";
 import { plausibleRoute } from "./engine";
 
 describe("TomTom traffic time", () => {
@@ -113,5 +113,17 @@ describe("Step-down when the map doesn't know a new estate address yet", () => {
       { fromAddress: "151 Bellarine Hwy, Newcomb", toAddress: "Lot 1709, 2 Torenia Dr, Tarneit", fromYard: true },
     ], "08:00");
     expect(out.map(o => o?.accuracy)).toEqual(["street", "street", "exact"]);
+  });
+});
+
+describe("A saved time only updates when an address is found more exactly", () => {
+  it("suburb centre > street > exact house number counts as better; the same or worse never does", () => {
+    expect(moreExact("exact", "suburb")).toBe(true);
+    expect(moreExact("street", "suburb")).toBe(true);
+    expect(moreExact("exact", "street")).toBe(true);
+    expect(moreExact("street", "street")).toBe(false);
+    expect(moreExact("suburb", "street")).toBe(false);
+    expect(moreExact("exact", "exact")).toBe(false);
+    expect(moreExact("exact", undefined)).toBe(false);
   });
 });

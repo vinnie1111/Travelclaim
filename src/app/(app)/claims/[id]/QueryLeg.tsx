@@ -66,7 +66,7 @@ export default function QueryLeg({ claimId, userId, legs }: { claimId: string; u
     <form onSubmit={send} className="card col-span-2 space-y-4 p-5">
       <div>
         <h3 className="subtitle">Query a leg</h3>
-        <p className="muted mt-1">Hit a big delay the saved time didn&apos;t know about? Tell the office. Your claim stays as it is until they approve the extra minutes.</p>
+        <p className="muted mt-1">Hit a big delay the saved time didn&apos;t know about? Tell the office. If they approve, the extra minutes are paid on this claim only.</p>
       </div>
       <div>
         <label className="label" htmlFor="q-leg">Which leg</label>
