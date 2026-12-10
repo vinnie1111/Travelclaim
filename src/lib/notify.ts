@@ -17,6 +17,9 @@ import { requestEmail, type RequestNote } from "./notify-text";
 export async function notifyAdmins(companyId: string, note: RequestNote, opts: { skipUserId?: string; replyTo?: string } = {}) {
   const admin = supabaseAdmin();
   if (!admin || !emailReady()) return;
+  // Never email anyone about a "Try the demo" company.
+  const { data: co } = await admin.from("companies").select("*").eq("id", companyId).maybeSingle();
+  if (!co || co.is_demo) return;
   const teamUrl = `${await siteOrigin()}/team`;
   after(async () => {
     try {

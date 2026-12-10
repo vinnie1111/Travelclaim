@@ -28,6 +28,7 @@ async function allFiles(admin: Admin, bucket: string, folder: string): Promise<s
 export async function deleteMyAccount(_: DeleteResult, fd: FormData): Promise<DeleteResult> {
   const { supabase, user, profile, company } = await getContext();
   if (String(fd.get("confirm") || "").trim().toUpperCase() !== "DELETE") return { error: "Type DELETE in the box to confirm." };
+  if (company.is_demo) return { error: "The demo deletes itself: tap Leave demo at the top." };
   const admin = supabaseAdmin();
   if (!admin) return { error: "Deleting accounts isn't switched on yet (SUPABASE_SECRET_KEY is missing in Vercel)." };
 

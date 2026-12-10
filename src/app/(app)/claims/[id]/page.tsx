@@ -12,7 +12,7 @@ import { DeleteClaim, PaidButton } from "@/components/ClaimActions";
 export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, profile, company, user } = await getContext();
-  const emailTo = emailReady() ? sendToFor(profile, company) || null : null;
+  const emailTo = emailReady() || company.is_demo ? sendToFor(profile, company) || null : null;
   const { data: c } = await supabase.from("claims").select("*").eq("id", id).single();
   if (!c) notFound();
   const day = new Date(c.work_date + "T00:00:00");

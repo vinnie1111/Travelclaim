@@ -23,7 +23,7 @@ type Row = { id: string; work_date: string; amount_cents: number; result: { stop
 
 export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string }> }) {
   const { supabase, profile, user, company } = await getContext();
-  const emailTo = emailReady() ? sendToFor(profile, company) || null : null;
+  const emailTo = emailReady() || company.is_demo ? sendToFor(profile, company) || null : null;
   const sp = await searchParams;
   const paidView = sp.view === "paid";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
@@ -65,7 +65,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="space-y-6">
-      {!profileComplete(profile) && (
+      {!profileComplete(profile) && !(company.is_demo && profile.role === "admin") && (
         <Link href="/profile" className="note block">Finish your profile (yard and signature) before your first claim →</Link>
       )}
       {needsSetup && (

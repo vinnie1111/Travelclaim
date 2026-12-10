@@ -18,7 +18,7 @@ export default function QueryDecide({ id }: { id: string }) {
   }
   return declining ? (
     <div className="flex w-full flex-col gap-2">
-      <input className="input" placeholder="Reason (the subbie sees this)" value={note} maxLength={300} onChange={e => setNote(e.target.value)} />
+      <input className="input" placeholder="Reason (the contractor sees this)" value={note} maxLength={300} onChange={e => setNote(e.target.value)} />
       <div className="flex gap-2">
         <button type="button" className="btn btn-sm btn-danger flex-1" disabled={busy} onClick={() => go(false)}>Decline</button>
         <button type="button" className="btn btn-sm flex-1" disabled={busy} onClick={() => setDeclining(false)}>Back</button>

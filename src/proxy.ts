@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
   }
   // Plain public pages (landing, demo, how-to, privacy, terms) need no login check: skip the trip to Supabase.
   const p0 = request.nextUrl.pathname;
-  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to") || p0.startsWith("/watch") || p0 === "/privacy" || p0 === "/terms") return NextResponse.next();
+  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to") || p0.startsWith("/watch") || p0 === "/try" || p0 === "/privacy" || p0 === "/terms") return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
     cookies: {

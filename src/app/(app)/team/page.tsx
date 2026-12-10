@@ -25,20 +25,19 @@ export default async function Team() {
   let notifyOn = user.user_metadata.notify_requests !== false;
   if (!admin) problem = "Invites need one setting in Vercel: SUPABASE_SECRET_KEY (your Supabase secret key). Add it, then Redeploy.";
   else {
-    const [{ data: rows, error }, { data: list }] = await Promise.all([
-      admin.from("profiles").select("*").eq("company_id", company.id),
-      admin.auth.admin.listUsers({ perPage: 1000 }),
-    ]);
+    const { data: rows, error } = await admin.from("profiles").select("*").eq("company_id", company.id);
     if (error) problem = "The database needs a one-off update: run supabase/fix-04-team-invites.sql in Supabase > SQL Editor.";
     else {
-      const byId = new Map((list?.users ?? []).map(u => [u.id, u]));
+      // Each person's login, looked up one by one (a whole-project list would miss people once there are 1,000+ logins).
+      const logins = await Promise.all((rows ?? []).map(r => admin.auth.admin.getUserById(r.id).then(x => x.data.user)));
+      const byId = new Map(logins.filter(u => !!u).map(u => [u.id, u]));
       // Fresh from the login record (the sign-in cookie can lag behind a change of the switch).
       const me = byId.get(user.id);
       if (me) notifyOn = me.user_metadata?.notify_requests !== false;
       const toPerson = (r: { id: string; full_name: string; role: string }) => {
         const u = byId.get(r.id);
         return {
-          id: r.id, name: r.full_name || "", email: u?.email ?? "", role: r.role,
+          id: r.id, name: r.full_name || "", email: company.is_demo ? "" : u?.email ?? "", role: r.role,
           pending: !!u?.invited_at && !u?.user_metadata?.password_set, you: r.id === user.id,
         };
       };
@@ -56,7 +55,7 @@ export default async function Team() {
     const proof = admin ? (await admin.storage.from("query-proof").createSignedUrl(q.proof_path, 3600)).data?.signedUrl ?? null : null;
     const rules: Rules = { ...DEFAULT_RULES, ...((q.claim?.rules ?? {}) as Partial<Rules>) };
     const day = q.claim?.work_date ? new Date(q.claim.work_date + "T00:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) : "";
-    return { ...q, who: nameOf.get(q.user_id) || "A subbie", day, proof, x: queryExtra(q.leg_mins, q.extra_mins, rules) };
+    return { ...q, who: nameOf.get(q.user_id) || "A contractor", day, proof, x: queryExtra(q.leg_mins, q.extra_mins, rules) };
   }));
   const joinLink = company.join_code ? await joinLinkFor(company.join_code) : null;
 
@@ -64,7 +63,7 @@ export default async function Team() {
     <div className="space-y-8">
       <div>
         <h1 className="title">Team</h1>
-        <p className="muted mt-1.5">Bring subbies into your team. They choose their own password and only see their own claims.</p>
+        <p className="muted mt-1.5">Bring contractors into your team. They choose their own password and only see their own claims.</p>
       </div>
 
       {waiting.length > 0 && (
@@ -117,11 +116,13 @@ export default async function Team() {
               </li>
             ))}
           </ul>
-          <p className="muted">Approved minutes are paid on top of the claim. The subbie sees your answer on their claim.</p>
+          <p className="muted">Approved minutes are paid on top of the claim. The contractor sees your answer on their claim.</p>
         </section>
       )}
 
-      {problem ? <p className="error">{problem}</p> : (
+      {company.is_demo ? (
+        <p className="note">In your own portal, this is where you invite contractors: a one-time link by text, or a shared join link you approve. Invites are switched off in the demo.</p>
+      ) : problem ? <p className="error">{problem}</p> : (
         <>
           {joinLink
             ? <JoinLinkCard link={joinLink} renew={newJoinLink} />
@@ -134,7 +135,7 @@ export default async function Team() {
         ? <ClaimsEmailCard current={company.claims_email ?? ""} />
         : <p className="note">To email claims automatically, run <code>supabase/fix-08-send-to.sql</code> once in Supabase &gt; SQL Editor.</p>}
 
-      {admin && <NotifyCard on={notifyOn} email={user.email} ready={emailReady()} />}
+      {admin && !company.is_demo && <NotifyCard on={notifyOn} email={user.email} ready={emailReady()} />}
 
       {people.length > 0 && (
         <section className="space-y-3">
@@ -155,11 +156,11 @@ export default async function Team() {
                     {p.pending ? "Invite not used yet" : p.role === "admin" ? "Admin" : "Joined"}
                   </p>
                 </div>
-                {!p.you && <PersonActions id={p.id} email={p.email} pending={p.pending} cancel={cancelInvite} />}
+                {!p.you && !company.is_demo && <PersonActions id={p.id} email={p.email} pending={p.pending} cancel={cancelInvite} />}
               </li>
             ))}
           </ul>
-          <p className="muted">Links work once. If one has expired or got lost, tap New link. Password link helps someone who forgot their password.</p>
+          {!company.is_demo && <p className="muted">Links work once. If one has expired or got lost, tap New link. Password link helps someone who forgot their password.</p>}
         </section>
       )}
     </div>

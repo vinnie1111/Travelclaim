@@ -16,10 +16,16 @@ const nice = (iso: string) =>
 export async function POST(req: Request) {
   const ctx = await apiContext();
   if (!ctx) return fail("Please sign in again.", 401);
-  if (!emailReady()) return fail("Emailing isn't switched on yet.");
   const body = await req.json().catch(() => ({})) as { ids?: string[] };
   const ids = (body.ids ?? []).filter(x => typeof x === "string").slice(0, 31);
   if (!ids.length) return fail("No claims picked.");
+  // Demo: nothing is emailed. The claims are just marked Sent, so the visitor sees what happens.
+  if (ctx.company.is_demo) {
+    await ctx.supabase.from("claims").update({ sent_at: new Date().toISOString() }).in("id", ids).eq("user_id", ctx.user.id);
+    revalidatePath("/", "layout");
+    return Response.json({ ok: true, to: sendToFor(ctx.profile, ctx.company), demo: true });
+  }
+  if (!emailReady()) return fail("Emailing isn't switched on yet.");
   const to = sendToFor(ctx.profile, ctx.company);
   if (!to || !looksLikeEmail(to)) return fail("Add the email your claims go to on your Profile first.");
 
