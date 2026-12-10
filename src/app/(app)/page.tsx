@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import ClaimsSwitch from "@/components/ClaimsSwitch";
 import { getContext, profileComplete, sendToFor } from "@/lib/data";
 import { emailReady } from "@/lib/email";
 import { dollars } from "@/lib/engine";
@@ -21,7 +23,7 @@ const shortDate = (iso: string) =>
 
 type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null; sent_at?: string | null; edited_at?: string | null };
 
-export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string }> }) {
+export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string; mine?: string }> }) {
   const { supabase, profile, user, company } = await getContext();
   const emailTo = emailReady() || company.is_demo ? sendToFor(profile, company) || null : null;
   const sp = await searchParams;
@@ -49,6 +51,12 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const list = (needsSetup && paidView ? [] : (res.data ?? [])) as unknown as Row[];
   const count = needsSetup && paidView ? 0 : (res.count ?? 0);
   const pages = Math.max(1, Math.ceil(count / PER_PAGE));
+  const isAdmin = profile.role === "admin";
+  // An office admin with no claims of their own lands on the team's claims instead of an empty list.
+  if (isAdmin && !paidView && !sp.mine && page === 1 && count === 0 && !res.error) {
+    const { count: ever } = await supabase.from("claims").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+    if (!ever) redirect("/claims/team");
+  }
 
   const thisMonth = (month ?? []).reduce((s, c) => s + c.amount_cents, 0);
   const pageTotal = list.reduce((s, c) => s + c.amount_cents, 0);
@@ -72,6 +80,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         <p className="note">Paid claims need one database step: in Supabase SQL Editor, run <code>supabase/fix-03-paid-claims.sql</code> from the GitHub repo.</p>
       )}
       <h1 className="sr-only">{paidView ? "Paid claims" : "Claims"}</h1>
+      {isAdmin && <ClaimsSwitch team={false} />}
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="eyebrow">This month</p>

@@ -7,15 +7,17 @@ export interface ClaimRow { id: string; work_date: string; pdf_path: string | nu
 
 /**
  * Saved claim PDFs as one file (oldest first). One claim = its own PDF untouched; several = joined.
- * Row level security means only the signed-in person's own claims come back.
+ * Row level security picks the claims: your own, or (for a company admin) anyone's in your company.
+ * `files` reads the PDFs; it defaults to your own login, which can only open your own files. The office screen
+ * passes the server's secret-key client so an admin can open the team's PDFs (the rows were already checked above).
  */
-export async function claimsPdf(supabase: SupabaseClient, ids: string[]) {
-  const { data } = await supabase.from("claims").select("id, work_date, pdf_path, amount_cents").in("id", ids.slice(0, 31)).order("work_date");
+export async function claimsPdf(supabase: SupabaseClient, ids: string[], { files: storage = supabase, max = 31 }: { files?: SupabaseClient; max?: number } = {}) {
+  const { data } = await supabase.from("claims").select("id, work_date, pdf_path, amount_cents").in("id", ids.slice(0, max)).order("work_date");
   const claims = ((data ?? []) as ClaimRow[]).filter(c => c.pdf_path);
   if (!claims.length) return null;
   const files: Uint8Array[] = [];
   for (const c of claims) {
-    const file = await supabase.storage.from("claims").download(c.pdf_path!);
+    const file = await storage.storage.from("claims").download(c.pdf_path!);
     if (file.data) files.push(new Uint8Array(await file.data.arrayBuffer()));
   }
   if (!files.length) return null;
