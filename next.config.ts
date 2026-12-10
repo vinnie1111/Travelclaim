@@ -12,7 +12,13 @@ const nextConfig: NextConfig = {
       { source: "/welcome", destination: "/welcome/index.html" },
       { source: "/demo", destination: "/demo/index.html" },
       { source: "/how-to", destination: "/how-to/index.html" },
+      { source: "/watch", destination: "/watch/index.html" }, // TEMP pitch video page (public/watch)
     ];
+  },
+  // TEMP pitch video page: keep it out of search results.
+  async headers() {
+    return [{ source: "/watch/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+            { source: "/watch", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
   },
   serverExternalPackages: ["pdf-lib", "@pdf-lib/fontkit"],
 };
