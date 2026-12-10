@@ -58,7 +58,7 @@ function replaceTarget(day: Day, existing: Existing[]) {
 const longDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-export default function NewClaim({ routes, rules, yard, existing = [] }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[] }) {
+export default function NewClaim({ routes, rules, yard, existing = [], home = "/" }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[]; home?: string }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch>({ days: [], loose: [] });
   const { days, loose } = batch;
@@ -124,7 +124,7 @@ export default function NewClaim({ routes, rules, yard, existing = [] }: { route
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/" className="back">← Claims</Link>
+        <Link href={home} className="back">← Claims</Link>
         <h1 className="title mt-5">{days.length === 1 ? longDate(days[0].date) : "New claim"}</h1>
       </div>
 
@@ -195,7 +195,7 @@ export default function NewClaim({ routes, rules, yard, existing = [] }: { route
           </button>
         </div>
       )}
-      {days.length > 1 && !open.length && <Link href="/" className="btn btn-primary w-full">Done, back to claims</Link>}
+      {days.length > 1 && !open.length && <Link href={home} className="btn btn-primary w-full">Done, back to claims</Link>}
     </div>
   );
 }

@@ -35,7 +35,7 @@ const QueryPill = ({ n }: { n: number }) => <Link href="/team" className="inline
  * Claims still get emailed to the office as before; this is one place to see and tick them off.
  */
 export default async function TeamClaims({ searchParams }: { searchParams: Promise<{ week?: string; who?: string }> }) {
-  const { supabase, profile, company } = await getContext();
+  const { supabase, profile, company, user } = await getContext();
   if (profile.role !== "admin") redirect("/");
   const sp = await searchParams;
   const monday = pickWeek(sp.week);
@@ -52,6 +52,8 @@ export default async function TeamClaims({ searchParams }: { searchParams: Promi
     admin ? admin.from("profiles").select("id, full_name, form_name, contractor_company").eq("company_id", company.id) : Promise.resolve({ data: [] }),
   ]);
   const claims = (rows ?? []) as Claim[];
+  // Office admins don't make claims, so they get no My claims switch. An admin who also claims (testing as a contractor) does.
+  const { count: own } = await supabase.from("claims").select("id", { count: "exact", head: true }).eq("user_id", user.id);
   const { data: qs } = claims.length
     ? await supabase.from("leg_queries").select("claim_id").eq("company_id", company.id).eq("status", "pending").in("claim_id", claims.map(c => c.id))
     : { data: [] };
@@ -100,9 +102,9 @@ export default async function TeamClaims({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-5 lg:relative lg:left-1/2 lg:w-[min(1120px,calc(100vw-3rem))] lg:-translate-x-1/2 lg:space-y-6">
-      <h1 className="sr-only">Team claims</h1>
+      {!!own && <h1 className="sr-only">Team claims</h1>}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <ClaimsSwitch team />
+        {own ? <ClaimsSwitch team /> : <h1 className="title">Team claims</h1>}
         {weekSwitch}
       </div>
 
