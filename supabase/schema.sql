@@ -166,7 +166,7 @@ create policy "own files delete" on storage.objects for delete
 
 -- ---------------------------------------------------------------- company #1: Star Scaffolds
 insert into public.companies (slug, name, rules) values ('star', 'Star Scaffolds',
-  '{"freeMinsPerLeg":30,"centsPerMin":100,"timeFactorPct":95,"skipRectifications":true,"maxLegsPerForm":5}');
+  '{"freeMinsPerLeg":30,"centsPerMin":100,"timeFactorPct":95,"skipRectifications":true,"maxLegsPerForm":5,"claimForm":"apr-form","hasPaperForm":true}');
 
 -- Star's starting routes (peak minutes before the 95%), same list as src/lib/star-routes.ts
 insert into public.routes (company_id, from_place, to_place, km, peak_mins, two_way, source)

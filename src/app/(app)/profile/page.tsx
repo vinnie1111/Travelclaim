@@ -16,7 +16,8 @@ export default async function ProfilePage() {
         <h1 className="title">Profile</h1>
         <p className="muted mt-1.5">{user.email}. These details go on every claim.</p>
       </div>
-      <ProfileForm profile={profile} signatureUrl={signatureUrl} companyEmail={company.claims_email ?? ""} />
+      <ProfileForm profile={profile} signatureUrl={signatureUrl} companyEmail={company.claims_email ?? ""}
+        paperForm={company.rules.claimForm === "apr-form"} />
       <div className="sm:hidden"><SignOut block /></div>
       <DeleteAccount />
     </div>

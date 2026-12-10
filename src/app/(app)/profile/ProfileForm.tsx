@@ -29,7 +29,7 @@ function processSignature(src: CanvasImageSource & { width: number; height: numb
   return new Promise(ok => o.toBlob(ok, "image/png"));
 }
 
-export default function ProfileForm({ profile, signatureUrl, companyEmail }: { profile: Profile; signatureUrl: string | null; companyEmail: string }) {
+export default function ProfileForm({ profile, signatureUrl, companyEmail, paperForm = true }: { profile: Profile; signatureUrl: string | null; companyEmail: string; paperForm?: boolean }) {
   const router = useRouter();
   const [f, setF] = useState({
     full_name: profile.full_name, form_name: profile.form_name, contractor_company: profile.contractor_company,
@@ -114,9 +114,9 @@ export default function ProfileForm({ profile, signatureUrl, companyEmail }: { p
       <h2 className="eyebrow font-sans">Your details</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {field("full_name", "Full name", "Vincent O'Brien")}
-        {field("form_name", "Name on the form", "Vinnie")}
+        {field("form_name", paperForm ? "Name on the form" : "Short name", "Vinnie")}
         {field("contractor_company", "Your company", "KANDV87")}
-        {field("sales_manager", "Sales manager", "M. Turner")}
+        {paperForm && field("sales_manager", "Sales manager", "M. Turner")}
       </div>
       <h2 className="eyebrow font-sans border-t border-line/70 pt-5">Your yard</h2>
       {field("yard_address", "Yard address", "151 Bellarine Hwy, Newcomb VIC 3219")}

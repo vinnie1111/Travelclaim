@@ -278,7 +278,7 @@ function DayClaim({ day, multi, routes, rules, yard, existing, onChange, onRemov
       ) : (
         <Ledger claim={claim} />
       )}
-      {claim.tooManyLegs && <p className="note">This day has more than {rules.maxLegsPerForm} legs, so the claim goes onto {Math.ceil(claim.legs.length / rules.maxLegsPerForm)} copies of the form (one PDF).</p>}
+      {claim.tooManyLegs && rules.claimForm === "apr-form" && <p className="note">This day has more than {rules.maxLegsPerForm} legs, so the claim goes onto {Math.ceil(claim.legs.length / rules.maxLegsPerForm)} copies of the form (one PDF).</p>}
       {error && <p className="error">{error}</p>}
       <div className="flex flex-wrap gap-3">
         {claim.missing.length > 0 || checks > 0 ? (

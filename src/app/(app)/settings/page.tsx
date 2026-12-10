@@ -23,7 +23,21 @@ export default async function Settings() {
         <div><label className="label" htmlFor="free">Free minutes per leg</label><input id="free" name="freeMinsPerLeg" type="number" min="0" className="input" defaultValue={r.freeMinsPerLeg} /></div>
         <div><label className="label" htmlFor="rate">Pay per minute over that ($)</label><input id="rate" name="dollarsPerMin" type="number" min="0" step="0.01" className="input" defaultValue={(r.centsPerMin / 100).toFixed(2)} /></div>
         <div><label className="label" htmlFor="pct">Leg time, % of peak estimate</label><input id="pct" name="timeFactorPct" type="number" min="1" max="100" className="input" defaultValue={r.timeFactorPct} /></div>
-        <div><label className="label" htmlFor="max">Most legs on one form</label><input id="max" name="maxLegsPerForm" type="number" min="1" max="5" className="input" defaultValue={r.maxLegsPerForm} /></div>
+        {r.claimForm === "apr-form"
+          ? <div><label className="label" htmlFor="max">Most legs on one form</label><input id="max" name="maxLegsPerForm" type="number" min="1" max="5" className="input" defaultValue={r.maxLegsPerForm} /></div>
+          : <input type="hidden" name="maxLegsPerForm" value={r.maxLegsPerForm} />}
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="claimForm">Claim PDF</label>
+          {r.hasPaperForm ? (
+            <select id="claimForm" name="claimForm" className="input" defaultValue={r.claimForm}>
+              <option value="report">TravelClaim travel report</option>
+              <option value="apr-form">Your paper form (Additional Payment Request Form)</option>
+            </select>
+          ) : (
+            <><input type="hidden" name="claimForm" value="report" /><p className="input flex items-center text-ink-soft">TravelClaim travel report</p></>
+          )}
+          <p className="muted mt-1 text-xs">What every new claim PDF looks like. Claims already saved keep their PDF.</p>
+        </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="traffic">Traffic time for new legs</label>
           <input id="traffic" name="trafficTime" type="time" className="input" defaultValue={r.trafficTime} />
