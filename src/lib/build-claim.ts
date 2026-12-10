@@ -32,8 +32,11 @@ export async function buildClaim(ctx: Ctx, date: string, jobs: Job[]): Promise<{
 
   const sig = await supabase.storage.from("signatures").download(profile.signature_path!);
   const pdf = await buildClaimPdf({
-    date, claim, rules: company.rules,
-    profile: { formName: profile.form_name, company: profile.contractor_company, salesManager: profile.sales_manager },
+    date, claim, rules: company.rules, companyName: company.name,
+    profile: {
+      formName: profile.form_name, company: profile.contractor_company, salesManager: profile.sales_manager,
+      fullName: profile.full_name, yardAddress: profile.yard_address,
+    },
     signaturePng: sig.data ? new Uint8Array(await sig.data.arrayBuffer()) : null,
   });
   const pdfPath = `${user.id}/${Date.now()}-${claimFileName(date)}`;

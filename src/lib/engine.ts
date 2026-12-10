@@ -22,7 +22,13 @@ export interface Rules {
   maxLegsPerForm: number;     // lines available on the paper form (Star: 5)
   trafficTime: string;        // "HH:MM" weekday departure whose usual traffic TomTom uses for new legs
   maxLegKm: number;           // a saved route longer than this is treated as a mistake and worked out again
+  claimForm: ClaimForm;       // what the claim PDF looks like (see ClaimForm)
+  hasPaperForm: boolean;      // the company has its own paper form on file, so admins may pick "apr-form"
 }
+
+/** "report" = the TravelClaim travel report (any company). "apr-form" = the company's own paper
+ *  Additional Payment Request Form (assets/form.pdf), filled in blue handwriting. */
+export type ClaimForm = "report" | "apr-form";
 
 export const DEFAULT_RULES: Rules = {
   freeMinsPerLeg: 30,
@@ -32,6 +38,8 @@ export const DEFAULT_RULES: Rules = {
   maxLegsPerForm: 5,
   trafficTime: "08:00",
   maxLegKm: 300,
+  claimForm: "report",
+  hasPaperForm: false,
 };
 
 export interface Route {
@@ -80,6 +88,8 @@ export interface ClaimResult {
   missing: Leg[];            // legs with no saved route yet
   paidLegs: number;
   totalMins: number;         // sum of minutes on legs over the free minutes
+  allKm: number;             // km of every leg (paid or not), for the report's total line
+  allMins: number;           // minutes of every leg (paid or not)
   freeMins: number;
   paidMins: number;
   amountCents: number;
@@ -207,6 +217,8 @@ export function computeClaim(jobs: Job[], yard: Yard, allRoutes: Route[], rules:
   return {
     stops, skipped, legs, missing: legs.filter(l => l.mins == null),
     paidLegs: paid.length, totalMins, freeMins, paidMins,
+    allKm: Math.round(legs.reduce((s, l) => s + (l.km ?? 0), 0) * 10) / 10,
+    allMins: legs.reduce((s, l) => s + (l.mins ?? 0), 0),
     amountCents: paidMins * rules.centsPerMin,
     ticks: [...ticks], builders,
     tooManyLegs: legs.length > rules.maxLegsPerForm,

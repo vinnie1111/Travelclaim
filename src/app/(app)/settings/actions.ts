@@ -12,7 +12,10 @@ async function admin() {
 
 export async function saveRules(fd: FormData) {
   const { supabase, company } = await admin();
+  const claimForm = fd.get("claimForm") === "apr-form" && company.rules.hasPaperForm ? "apr-form" : "report";
   const rules = {
+    ...company.rules, // keep settings that aren't on this page (e.g. hasPaperForm, maxLegKm)
+    claimForm,
     freeMinsPerLeg: num(fd, "freeMinsPerLeg"),
     centsPerMin: Math.round(num(fd, "dollarsPerMin") * 100),
     timeFactorPct: num(fd, "timeFactorPct"),

@@ -1,16 +1,21 @@
-// Fills Star's "Additional Payment Request Form" as a travel claim:
-// blue handwriting text, ticks and the signature drawn over the blank form.
+// Makes the claim PDF. Each company picks its look in rules.claimForm:
+//  - "report" (default): the TravelClaim travel report (src/lib/report-pdf.ts)
+//  - "apr-form": the company's paper "Additional Payment Request Form" (assets/form.pdf), filled below:
+//    blue handwriting text, ticks and the signature drawn over the blank form.
 // Same positions as the original fill_travel_claim.py (measured from the TOP of the page).
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, rgb, LineCapStyle, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import type { ClaimResult, Rules } from "./engine";
+import { buildReportPdf } from "./report-pdf";
 
 export interface FormProfile {
   formName: string;      // name written on the form, e.g. Vinnie
   company: string;       // contractor's company, e.g. KANDV87
   salesManager: string;  // e.g. M. Turner
+  fullName?: string;     // travel report: the subbie's full name
+  yardAddress?: string;  // travel report: where the day starts and ends
 }
 
 const BLUE = rgb(0.08, 0.22, 0.78);
@@ -33,10 +38,23 @@ async function assets() {
 /** "2026-12-04" -> "04/12/2026" */
 export const auDate = (iso: string) => iso.split("-").reverse().join("/");
 
-export async function buildClaimPdf(opts: {
+type PdfOpts = {
   date: string; runSheetNo?: string; claim: ClaimResult; rules: Rules;
-  profile: FormProfile; signaturePng?: Uint8Array | null;
-}): Promise<Uint8Array> {
+  profile: FormProfile; companyName?: string; signaturePng?: Uint8Array | null;
+};
+
+/** The claim PDF in the company's chosen look. */
+export async function buildClaimPdf(opts: PdfOpts): Promise<Uint8Array> {
+  if (opts.rules.claimForm === "apr-form") return buildFormPdf(opts);
+  const p = opts.profile;
+  return buildReportPdf({
+    date: opts.date, claim: opts.claim, rules: opts.rules, signaturePng: opts.signaturePng,
+    people: { fullName: p.fullName || p.formName, business: p.company, yardAddress: p.yardAddress || "", companyName: opts.companyName || "" },
+  });
+}
+
+/** The paper Additional Payment Request Form, filled in. */
+export async function buildFormPdf(opts: PdfOpts): Promise<Uint8Array> {
   const { claim, profile, rules } = opts;
   const { form, font } = await assets();
   const doc = await PDFDocument.load(form);
