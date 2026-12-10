@@ -28,6 +28,7 @@ export default async function NewClaimPage() {
     <NewClaim
       routes={routes}
       existing={existing}
+      home={profile.role === "admin" ? "/?mine=1" : "/"}
       rules={company.rules}
       yard={{ suburb: profile.yard_suburb, address: profile.yard_address }}
     />

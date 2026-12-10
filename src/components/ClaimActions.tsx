@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteClaim, deleteClaims, setPaid } from "@/app/(app)/claims/actions";
+import { setTeamPaid } from "@/app/(app)/claims/team/actions";
 
 const Trash = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -80,19 +81,22 @@ export function DeleteAll({ ids, total }: { ids: string[]; total: string }) {
   );
 }
 
-/** "Mark as paid" / "Move back to unpaid", for one claim or a whole page. Asks first when it's more than one. */
-export function PaidButton({ ids, paid, label, primary = false, small = false, confirmText }: { ids: string[]; paid: boolean; label: string; primary?: boolean; small?: boolean; confirmText?: string }) {
+/**
+ * "Mark as paid" / "Move back to unpaid", for one claim or a whole page. Asks first when it's more than one.
+ * `team` = the office screen, where an admin marks the team's claims.
+ */
+export function PaidButton({ ids, paid, label, primary = false, small = false, confirmText, team = false, className = "" }: { ids: string[]; paid: boolean; label: React.ReactNode; primary?: boolean; small?: boolean; confirmText?: string; team?: boolean; className?: string }) {
   const [busy, start] = useTransition();
   function go() {
     if (confirmText && !confirm(confirmText)) return;
     start(async () => {
-      const r = await setPaid(ids, paid);
+      const r = await (team ? setTeamPaid : setPaid)(ids, paid);
       if (r.error) alert(r.error);
     });
   }
   // Shows the result straight away ("Paid ✓") while it saves, instead of a "Saving…" wait.
   return (
-    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} ${small ? "btn-sm" : ""} ${busy ? "border-emerald-200 bg-emerald-50 text-emerald-700 disabled:opacity-100" : ""}`}>
+    <button type="button" onClick={go} disabled={busy} className={`btn ${primary ? "btn-primary" : ""} ${small ? "btn-sm" : ""} ${className} ${busy ? "border-emerald-200 bg-emerald-50 text-emerald-700 disabled:opacity-100" : ""}`}>
       {busy ? (paid ? "Paid ✓" : "Moved back ✓") : label}
     </button>
   );

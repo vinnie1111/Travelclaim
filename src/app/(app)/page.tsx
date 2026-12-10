@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import ClaimsSwitch from "@/components/ClaimsSwitch";
 import { getContext, profileComplete, sendToFor } from "@/lib/data";
 import { emailReady } from "@/lib/email";
 import { dollars } from "@/lib/engine";
@@ -21,13 +23,18 @@ const shortDate = (iso: string) =>
 
 type Row = { id: string; work_date: string; amount_cents: number; result: { stops?: { suburb: string }[] } | null; paid_at?: string | null; sent_at?: string | null; edited_at?: string | null };
 
-export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string }> }) {
+export default async function Claims({ searchParams }: { searchParams: Promise<{ page?: string; view?: string; mine?: string }> }) {
   const { supabase, profile, user, company } = await getContext();
   const emailTo = emailReady() ? sendToFor(profile, company) || null : null;
   const sp = await searchParams;
+  const isAdmin = profile.role === "admin";
+  // Admins (the office) land on the team's claims. Their own list is only reached with the My claims switch,
+  // which shows only for an admin who also makes claims (e.g. while testing the app as a contractor).
+  if (isAdmin && !sp.mine && !sp.view && !sp.page) redirect("/claims/team");
   const paidView = sp.view === "paid";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const from = (page - 1) * PER_PAGE;
+  const home = isAdmin ? "/?mine=1" : "/";
   const link = (p: number) => `/?${paidView ? "view=paid&" : ""}page=${p}`;
 
   // Claims waiting to be paid, or the paid ones. If the paid step hasn't been added to the database yet, show everything.
@@ -72,6 +79,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         <p className="note">Paid claims need one database step: in Supabase SQL Editor, run <code>supabase/fix-03-paid-claims.sql</code> from the GitHub repo.</p>
       )}
       <h1 className="sr-only">{paidView ? "Paid claims" : "Claims"}</h1>
+      {isAdmin && <ClaimsSwitch team={false} />}
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="eyebrow">This month</p>
@@ -83,7 +91,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         </Link>
       </div>
       <nav aria-label="Claim lists" className="segment">
-        <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
+        <Link href={home} className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>
       {list.length === 0 ? (
