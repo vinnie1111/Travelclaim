@@ -37,6 +37,7 @@ export default async function NewClaimPage() {
     <NewClaim
       routes={routes}
       existing={existing}
+      home={profile.role === "admin" ? "/?mine=1" : "/"}
       rules={company.rules}
       yard={{ suburb: profile.yard_suburb, address: profile.yard_address }}
       samples={company.is_demo ? demoSamples(CONTRACTORS.find(c => c.full_name === profile.full_name)?.key ?? "sam", melbourneToday()) : undefined}

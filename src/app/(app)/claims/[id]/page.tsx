@@ -36,7 +36,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="space-y-6">
       <div>
-        <Link href={paidOn ? "/?view=paid" : "/"} className="back">← {paidOn ? "Paid claims" : "Claims"}</Link>
+        <Link href={paidOn ? "/?view=paid" : profile.role === "admin" ? "/?mine=1" : "/"} className="back">← {paidOn ? "Paid claims" : "Claims"}</Link>
         <p className="eyebrow mt-5">{weekday}</p>
         <h1 className="title mt-1">{dayMonth}</h1>
         {paidOn && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-emerald-700">
@@ -84,7 +84,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         {hasPaid && (paidOn
           ? <PaidButton ids={[c.id]} paid={false} label="Move back to unpaid" />
           : <PaidButton ids={[c.id]} paid label="Mark as paid" />)}
-        <DeleteClaim id={c.id} label={date} after={paidOn ? "/?view=paid" : "/"} />
+        <DeleteClaim id={c.id} label={date} after={paidOn ? "/?view=paid" : profile.role === "admin" ? "/?mine=1" : "/"} />
       </div>
     </div>
   );

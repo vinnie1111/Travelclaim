@@ -27,9 +27,14 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const { supabase, profile, user, company } = await getContext();
   const emailTo = emailReady() || company.is_demo ? sendToFor(profile, company) || null : null;
   const sp = await searchParams;
+  const isAdmin = profile.role === "admin";
+  // Admins (the office) land on the team's claims. Their own list is only reached with the My claims switch,
+  // which shows only for an admin who also makes claims (e.g. while testing the app as a contractor).
+  if (isAdmin && !sp.mine && !sp.view && !sp.page) redirect("/claims/team");
   const paidView = sp.view === "paid";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
   const from = (page - 1) * PER_PAGE;
+  const home = isAdmin ? "/?mine=1" : "/";
   const link = (p: number) => `/?${paidView ? "view=paid&" : ""}page=${p}`;
 
   // Claims waiting to be paid, or the paid ones. If the paid step hasn't been added to the database yet, show everything.
@@ -51,12 +56,6 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
   const list = (needsSetup && paidView ? [] : (res.data ?? [])) as unknown as Row[];
   const count = needsSetup && paidView ? 0 : (res.count ?? 0);
   const pages = Math.max(1, Math.ceil(count / PER_PAGE));
-  const isAdmin = profile.role === "admin";
-  // An office admin with no claims of their own lands on the team's claims instead of an empty list.
-  if (isAdmin && !paidView && !sp.mine && page === 1 && count === 0 && !res.error) {
-    const { count: ever } = await supabase.from("claims").select("id", { count: "exact", head: true }).eq("user_id", user.id);
-    if (!ever) redirect("/claims/team");
-  }
 
   const thisMonth = (month ?? []).reduce((s, c) => s + c.amount_cents, 0);
   const pageTotal = list.reduce((s, c) => s + c.amount_cents, 0);
@@ -92,7 +91,7 @@ export default async function Claims({ searchParams }: { searchParams: Promise<{
         </Link>
       </div>
       <nav aria-label="Claim lists" className="segment">
-        <Link href="/" className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
+        <Link href={home} className={tab(!paidView)} aria-current={!paidView ? "page" : undefined}>To be paid</Link>
         <Link href="/?view=paid" className={tab(paidView)} aria-current={paidView ? "page" : undefined}>Paid claims</Link>
       </nav>
       {list.length === 0 ? (

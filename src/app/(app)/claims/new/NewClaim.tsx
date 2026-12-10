@@ -61,7 +61,7 @@ const longDate = (iso: string) =>
 /** A made-up run sheet for the "Try the demo" sandbox, where uploads are switched off. */
 export type Sample = { label: string; date: string; jobs: Job[] };
 
-export default function NewClaim({ routes, rules, yard, existing = [], samples }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[]; samples?: Sample[] }) {
+export default function NewClaim({ routes, rules, yard, existing = [], home = "/", samples }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[]; home?: string; samples?: Sample[] }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch>({ days: [], loose: [] });
   const { days, loose } = batch;
@@ -136,7 +136,7 @@ export default function NewClaim({ routes, rules, yard, existing = [], samples }
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/" className="back">← Claims</Link>
+        <Link href={home} className="back">← Claims</Link>
         <h1 className="title mt-5">{days.length === 1 ? longDate(days[0].date) : "New claim"}</h1>
       </div>
 
@@ -225,7 +225,7 @@ export default function NewClaim({ routes, rules, yard, existing = [], samples }
           </button>
         </div>
       )}
-      {days.length > 1 && !open.length && <Link href="/" className="btn btn-primary w-full">Done, back to claims</Link>}
+      {days.length > 1 && !open.length && <Link href={home} className="btn btn-primary w-full">Done, back to claims</Link>}
     </div>
   );
 }
