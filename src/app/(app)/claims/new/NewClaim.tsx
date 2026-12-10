@@ -264,7 +264,7 @@ function DayClaim({ day, multi, routes, rules, yard, existing, onChange, onRemov
   async function estimate() {
     setError(""); setBusy("estimating");
     try {
-      await call("/api/estimate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobs: day.jobs }) });
+      await call("/api/estimate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jobs: day.jobs, date: day.date }) });
       router.refresh(); // reloads the saved route list
     } catch (err) { setError((err as Error).message); }
     setBusy("");

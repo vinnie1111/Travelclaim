@@ -107,14 +107,13 @@ export const formJobNo = (n: string) =>
 /** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
 export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
 
-/** The saved route this leg uses, if TomTom only found one of its addresses roughly (the street or the suburb
- *  centre, because the map didn't know the house number or street yet). These are looked up again each time
- *  they come up, and updated for everyone once the map finds the address more exactly. Nothing else, such as an
- *  approved leg query for a crash or a jam, ever changes a saved time. */
-export function approximateRoute(routes: Route[], leg: Pick<Leg, "fromKey" | "toKey">): Route | null {
+/** The saved route this leg uses, if it came from a map lookup (TomTom, or a Claude estimate): these are looked up
+ *  fresh on every run sheet, so each claim gets TomTom's latest traffic for that weekday. Agreed and hand-added
+ *  routes are never looked up again. A leg query (a crash or a jam) never changes a saved time. */
+export function refreshableRoute(routes: Route[], leg: Pick<Leg, "fromKey" | "toKey">): Route | null {
   if (!leg.fromKey || !leg.toKey) return null;
   const r = findRoute(routes, leg.fromKey, leg.toKey);
-  return r && r.source === "tomtom" && (r.accuracy === "street" || r.accuracy === "suburb") ? r : null;
+  return r && (r.source === "tomtom" || r.source === "estimated") ? r : null;
 }
 
 const STREET_WORDS: [RegExp, string][] = [

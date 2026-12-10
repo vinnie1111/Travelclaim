@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const ctx = await apiContext();
   if (!ctx) return fail("Please sign in again.", 401);
   if (ctx.company.is_demo) return fail("Working out new drive times is switched off in the demo.", 403);
-  const { jobs } = (await req.json()) as { jobs: Job[] };
-  try { return Response.json({ added: await fillMissingRoutes(ctx, jobs) }); }
+  const { jobs, date } = (await req.json()) as { jobs: Job[]; date?: string };
+  try { return Response.json({ added: await fillMissingRoutes(ctx, jobs, date) }); }
   catch (e) { console.error("estimate failed", e); return fail("Couldn't work out those legs. Try again.", 502); }
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, queryExtra, approximateRoute, type Job } from "./engine";
+import { computeClaim, factorMins, formJobNo, DEFAULT_RULES, queryExtra, refreshableRoute, type Job } from "./engine";
 import { STAR_ROUTES } from "./star-routes";
 
 export const yard = { suburb: "Newcomb", address: "151 Bellarine Hwy, Newcomb VIC 3219" };
@@ -184,15 +184,14 @@ describe("street-only or suburb-centre TomTom legs", () => {
   });
 });
 
-describe("Which saved times can ever change for everyone", () => {
+describe("Which saved times are looked up fresh", () => {
   const leg = { fromKey: "2 New Estate Dr, Tarneit", toKey: "Newcomb" };
   const r = (o: object) => ({ from: "2 New Estate Dr, Tarneit", to: "Newcomb", km: 60, peakMins: 70, twoWay: false, ...o });
-  it("only a TomTom time whose address was found roughly (street or suburb centre)", () => {
-    expect(approximateRoute([r({ source: "tomtom", accuracy: "suburb" })], leg)).not.toBeNull();
-    expect(approximateRoute([r({ source: "tomtom", accuracy: "street" })], leg)).not.toBeNull();
+  it("TomTom and estimated times", () => {
+    for (const o of [{ source: "tomtom", accuracy: "exact" }, { source: "tomtom", accuracy: "suburb" }, { source: "estimated" }])
+      expect(refreshableRoute([r(o)], leg)).not.toBeNull();
   });
-  it("never an exact TomTom time, an agreed or hand-added time, or an estimate", () => {
-    for (const o of [{ source: "tomtom", accuracy: "exact" }, { source: "reference" }, { source: "saved" }, { source: "estimated" }])
-      expect(approximateRoute([r(o)], leg)).toBeNull();
+  it("never the agreed or hand-added times", () => {
+    for (const o of [{ source: "reference" }, { source: "saved" }]) expect(refreshableRoute([r(o)], leg)).toBeNull();
   });
 });

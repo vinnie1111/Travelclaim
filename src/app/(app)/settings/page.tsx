@@ -4,7 +4,7 @@ import { factorMins } from "@/lib/engine";
 import { saveRules, addRoute, deleteRoute } from "./actions";
 
 const SOURCE: Record<string, string> = { reference: "Agreed", saved: "Added", tomtom: "TomTom traffic", estimated: "Estimated" };
-const APPROX: Record<string, string> = { street: "TomTom traffic, from the street (rechecked)", suburb: "TomTom traffic, from the suburb centre (rechecked)" };
+const APPROX: Record<string, string> = { street: "TomTom traffic, from the street", suburb: "TomTom traffic, from the suburb centre" };
 
 export default async function Settings() {
   const { supabase, profile, company } = await getContext();
@@ -41,7 +41,7 @@ export default async function Settings() {
         <div className="sm:col-span-2">
           <label className="label" htmlFor="traffic">Traffic time for new legs</label>
           <input id="traffic" name="trafficTime" type="time" className="input" defaultValue={r.trafficTime} />
-          <p className="muted mt-1 text-xs">New legs get real road km and TomTom&apos;s usual weekday traffic at this time.</p>
+          <p className="muted mt-1 text-xs">Every leg gets real road km and TomTom&apos;s usual traffic at this time, on the same day of the week as the run sheet.</p>
         </div>
         <label className="flex items-center gap-2 sm:col-span-2">
           <input type="checkbox" name="skipRectifications" defaultChecked={r.skipRectifications} className="size-4 accent-accent" />
@@ -53,7 +53,7 @@ export default async function Settings() {
       <section className="space-y-3">
         <div>
           <h2 className="subtitle">Saved routes</h2>
-          <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. TomTom routes were looked up when a new leg first came up. Where the map could only find the street or suburb, the leg is rechecked each time it comes up and updates for everyone once the map finds the address. A leg query never changes a saved time: if approved, it only pays that one claim.</p>
+          <p className="muted mt-1">Peak-traffic times. A claim uses {r.timeFactorPct}% of these. TomTom routes are looked up fresh on every run sheet, with the usual traffic for that day of the week, and show the latest figures. Agreed and Added routes stay as they are. A leg query never changes a route: if approved, it only pays that one claim.</p>
         </div>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
