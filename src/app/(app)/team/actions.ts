@@ -13,7 +13,8 @@ const NO_KEY = "Invites aren't switched on yet: SUPABASE_SECRET_KEY is missing i
 async function adminCtx() {
   const ctx = await getContext();
   if (ctx.profile.role !== "admin") throw new Error("Only company admins can invite people.");
-  return { ...ctx, admin: supabaseAdmin() };
+  // The demo never makes real logins or links: its people are made up.
+  return { ...ctx, admin: ctx.company.is_demo ? null : supabaseAdmin() };
 }
 
 /** The address to put in links: https://travelclaimapp.com on the live site (see lib/site.ts). */
@@ -100,6 +101,7 @@ export async function joinLinkFor(code: string) {
 /** Replace the shared join link. The old one stops working straight away. */
 export async function newJoinLink() {
   const { supabase, company } = await adminCtx();
+  if (company.is_demo) return;
   const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
   await supabase.from("companies").update({ join_code: code }).eq("id", company.id);
   revalidatePath("/team");

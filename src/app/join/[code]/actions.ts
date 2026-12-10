@@ -21,8 +21,8 @@ export async function join(_: JoinResult, fd: FormData): Promise<JoinResult> {
   if (fd.get("agree") !== "yes") return { error: "Tick the box to agree to the Terms of Use and Privacy Policy." };
   const agreedAt = new Date().toISOString();
 
-  const { data: company } = await admin.from("companies").select("id").eq("join_code", code).maybeSingle();
-  if (!company) return { error: "This join link has been replaced. Ask for the new one." };
+  const { data: company } = await admin.from("companies").select("*").eq("join_code", code).maybeSingle();
+  if (!company || company.is_demo) return { error: "This join link has been replaced. Ask for the new one." };
 
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { password_set: true, joined_by_link: true, terms_accepted_at: agreedAt, terms_version: LEGAL_VERSION },

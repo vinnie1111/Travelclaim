@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
   // The blank form and handwriting font are read from disk when a PDF is made.
-  outputFileTracingIncludes: { "/api/claims": ["./assets/**"] },
+  outputFileTracingIncludes: { "/api/claims": ["./assets/**"], "/try": ["./assets/**"] },
   // The landing page is plain HTML built with scroll-craft (public/welcome).
   async rewrites() {
     return [

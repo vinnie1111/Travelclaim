@@ -1,9 +1,18 @@
 import Link from "next/link";
 import { getContext, getRoutes, profileComplete } from "@/lib/data";
 import NewClaim, { type Existing } from "./NewClaim";
+import { CONTRACTORS, demoSamples, melbourneToday } from "@/lib/demo/data";
 
 export default async function NewClaimPage() {
   const { supabase, profile, company, user } = await getContext();
+  if (company.is_demo && profile.role === "admin") {
+    return (
+      <div className="card space-y-3 p-6">
+        <p className="font-medium">Contractors make the claims</p>
+        <p className="muted">Switch to one of the contractors at the top of the screen, then tap New claim to try it with a sample run sheet.</p>
+      </div>
+    );
+  }
   if (!profileComplete(profile)) {
     return (
       <div className="card space-y-3 p-6">
@@ -31,6 +40,7 @@ export default async function NewClaimPage() {
       home={profile.role === "admin" ? "/?mine=1" : "/"}
       rules={company.rules}
       yard={{ suburb: profile.yard_suburb, address: profile.yard_address }}
+      samples={company.is_demo ? demoSamples(CONTRACTORS.find(c => c.full_name === profile.full_name)?.key ?? "sam", melbourneToday()) : undefined}
     />
   );
 }

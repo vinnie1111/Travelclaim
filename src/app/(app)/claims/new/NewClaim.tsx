@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { computeClaim, dollars, type Route, type Rules, type Yard } from "@/lib/engine";
+import { computeClaim, dollars, type Job, type Route, type Rules, type Yard } from "@/lib/engine";
 import Ledger from "@/components/Ledger";
 import { addSheet, joinTo, settle, type Batch, type Day } from "@/lib/join-sheets";
 
@@ -58,7 +58,10 @@ function replaceTarget(day: Day, existing: Existing[]) {
 const longDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-export default function NewClaim({ routes, rules, yard, existing = [], home = "/" }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[]; home?: string }) {
+/** A made-up run sheet for the "Try the demo" sandbox, where uploads are switched off. */
+export type Sample = { label: string; date: string; jobs: Job[] };
+
+export default function NewClaim({ routes, rules, yard, existing = [], home = "/", samples }: { routes: Route[]; rules: Rules; yard: Yard; existing?: Existing[]; home?: string; samples?: Sample[] }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch>({ days: [], loose: [] });
   const { days, loose } = batch;
@@ -103,6 +106,15 @@ export default function NewClaim({ routes, rules, yard, existing = [], home = "/
     if (added) router.refresh(); // new legs were saved: reload the route list
   }
 
+  // Demo: "reads" a sample run sheet (no upload, no Claude) so the visitor sees the same steps.
+  async function pickSample(s: Sample) {
+    setErrors([]); setNotes([]);
+    setReading({ n: 1, of: 1, photo: false });
+    await new Promise(ok => setTimeout(ok, 1400));
+    setBatch(b => settle(addSheet(b, { date: s.date, jobs: s.jobs }, Date.now(), null, existing.filter(e => e.date === s.date).length), true));
+    setReading(null);
+  }
+
   const open = days.filter(d => !d.savedId);
   const readyCount = open.filter(ready).length;
 
@@ -137,6 +149,23 @@ export default function NewClaim({ routes, rules, yard, existing = [], home = "/
           </div>
         ) : (
           <>
+            {samples ? (
+              <div className="space-y-3">
+                <div className="space-y-1 text-center">
+                  <p className="subtitle">Pick a sample run sheet</p>
+                  <p className="muted mx-auto max-w-xs">In your own portal, contractors add a screenshot or a photo of their run sheet here. Uploads are off in the demo.</p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {samples.map(s => (
+                    <button key={s.label} type="button" onClick={() => pickSample(s)} disabled={savingAll}
+                      className="btn h-auto min-h-16 flex-col items-start gap-0.5 rounded-2xl px-4 py-3 text-left whitespace-normal">
+                      <span className="flex items-center gap-2"><UploadIcon /> {s.label}</span>
+                      <span className="text-[13px] font-normal text-ink-soft">{s.jobs.length} jobs · {[...new Set(s.jobs.map(j => j.suburb))].join(", ")}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : <>
             {!days.length && (
               <div className="space-y-1 text-center">
                 <p className="subtitle">Add your run sheet</p>
@@ -157,6 +186,7 @@ export default function NewClaim({ routes, rules, yard, existing = [], home = "/
               <b className="text-ink">Photo tips:</b> hold the phone square to the screen, fill the frame with the jobs, tilt a little to dodge glare, hold steady.
               {days.length ? " If the jobs don't all fit, scroll and take another: they join up." : ""}
             </p>
+            </>}
           </>
         )}
       </div>

@@ -12,7 +12,9 @@ export interface Profile {
   terms_accepted_at?: string | null; // after supabase/fix-06-terms.sql
   send_to?: string | null; // after supabase/fix-08-send-to.sql: this person's own "send claims to" email
 }
-export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null; claims_email?: string | null }
+export interface Company { id: string; slug: string; name: string; rules: Rules; join_code?: string | null; claims_email?: string | null;
+  is_demo?: boolean; // a "Try the demo" sandbox (supabase/fix-15-demo.sql): made-up data, no emails, no map or AI lookups
+}
 
 /** Where this person's claims are emailed: their own address if they set one, else the company's. */
 export const sendToFor = (p: Profile, c: Company) => (p.send_to?.trim() || c.claims_email?.trim() || "").toLowerCase();

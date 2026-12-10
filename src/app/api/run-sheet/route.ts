@@ -9,6 +9,8 @@ export const maxDuration = 120;
 export async function POST(req: Request) {
   const ctx = await apiContext();
   if (!ctx) return fail("Please sign in again.", 401);
+  // The demo never spends on Claude or map lookups: it has sample run sheets and every drive time saved already.
+  if (ctx.company.is_demo) return fail("Uploads are switched off in the demo. Tap a sample run sheet instead.", 403);
   const form = await req.formData();
   const file = form.get("file");
   const source: SheetSource = form.get("source") === "photo" ? "photo" : "screenshot";
