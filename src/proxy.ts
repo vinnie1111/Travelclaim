@@ -13,7 +13,7 @@ export async function proxy(request: NextRequest) {
   }
   // Plain public pages (landing, demo, how-to, privacy, terms) need no login check: skip the trip to Supabase.
   const p0 = request.nextUrl.pathname;
-  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to") || p0 === "/privacy" || p0 === "/terms") return NextResponse.next();
+  if (p0.startsWith("/welcome") || p0.startsWith("/demo") || p0.startsWith("/how-to") || p0.startsWith("/watch") || p0 === "/privacy" || p0 === "/terms") return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
     cookies: {
@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = !!data?.claims;
   const path = request.nextUrl.pathname;
-  const isPublic = path === "/login" || path === "/problem" || path === "/set-password" || path.startsWith("/auth/") || path.startsWith("/join/") || path.startsWith("/welcome") || path.startsWith("/demo") || path.startsWith("/how-to") || path.startsWith("/api/");
+  const isPublic = path === "/login" || path === "/problem" || path === "/set-password" || path.startsWith("/auth/") || path.startsWith("/join/") || path.startsWith("/welcome") || path.startsWith("/demo") || path.startsWith("/how-to") || path.startsWith("/watch") || path.startsWith("/api/");
   if (!signedIn && !isPublic) {
     // Signed-out visitors to the front page see the welcome page; anywhere else goes to sign in.
     return NextResponse.redirect(new URL(path === "/" ? "/welcome" : "/login", request.url));
