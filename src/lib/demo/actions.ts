@@ -5,8 +5,8 @@ import { supabaseServer } from "../supabase/server";
 import { getContext } from "../data";
 import { createSandbox, deleteSandbox } from "./sandbox";
 
-/** Where the office lands: Team, with the queried leg waiting. (Becomes the office claims screen once that's in.) */
-const OFFICE_HOME = "/team";
+/** Where the office lands: the team claims screen (week by week, every contractor). */
+const OFFICE_HOME = "/claims/team";
 
 export type DemoResult = { error: string } | null;
 
