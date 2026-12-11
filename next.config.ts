@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
       { source: "/demo", destination: "/demo/index.html" },
       { source: "/how-to", destination: "/how-to/index.html" },
       { source: "/watch", destination: "/watch/index.html" }, // TEMP pitch video page (public/watch)
+      { source: "/watch/overview", destination: "/watch/overview/index.html" }, // second pitch video (subbie version)
     ];
   },
   // TEMP pitch video page: keep it out of search results.
