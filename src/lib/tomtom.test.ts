@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 vi.mock("server-only", () => ({}));
-import { nextWeekdayAt, tomtomLegs, goodHit, geocode, splitAddress } from "./tomtom";
+import { nextWeekdayAt, tomtomLegs, goodHit, geocode, splitAddress, lessExact, weekdayOf } from "./tomtom";
 import { plausibleRoute } from "./engine";
 
 describe("TomTom traffic time", () => {
@@ -113,5 +113,25 @@ describe("Step-down when the map doesn't know a new estate address yet", () => {
       { fromAddress: "151 Bellarine Hwy, Newcomb", toAddress: "Lot 1709, 2 Torenia Dr, Tarneit", fromYard: true },
     ], "08:00");
     expect(out.map(o => o?.accuracy)).toEqual(["street", "street", "exact"]);
+  });
+});
+
+describe("Fresh lookups use the work date's weekday", () => {
+  it("reads the weekday of the run sheet date, Tuesday when there's none", () => {
+    expect(weekdayOf("2026-12-08")).toBe("Tue");
+    expect(weekdayOf("2026-12-11")).toBe("Fri");
+    expect(weekdayOf("2026-12-12")).toBe("Sat");
+    expect(weekdayOf("")).toBe("Tue");
+  });
+  it("asks TomTom for the next one of that weekday", () => {
+    // Wed 9 Dec 2026 (Melbourne): next Friday is 11 Dec, next Wednesday is 16 Dec (never today)
+    expect(nextWeekdayAt("08:00", new Date("2026-12-08T22:00:00Z"), "Fri")).toBe("2026-12-11T08:00:00+11:00");
+    expect(nextWeekdayAt("08:00", new Date("2026-12-08T22:00:00Z"), "Wed")).toBe("2026-12-16T08:00:00+11:00");
+  });
+  it("a fresh find that's rougher than the saved one is ignored", () => {
+    expect(lessExact("suburb", "exact")).toBe(true);
+    expect(lessExact("street", "exact")).toBe(true);
+    expect(lessExact("exact", "street")).toBe(false);
+    expect(lessExact("street", "street")).toBe(false);
   });
 });

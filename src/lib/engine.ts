@@ -107,12 +107,13 @@ export const formJobNo = (n: string) =>
 /** Leg time after the factor, rounded half up, in whole-number maths so 70 x 95% = 66.5 -> 67 exactly. */
 export const factorMins = (peak: number, pct: number) => Math.floor((peak * pct + 50) / 100);
 
-/** The saved (peak) minutes that give this claimed time after the time factor: the smallest peak with
- *  factorMins(peak) >= claimed. Used when the office makes an approved leg the usual time for everyone. */
-export function peakForClaimed(claimed: number, pct: number): number {
-  let peak = Math.max(1, Math.floor((claimed * 100) / Math.max(1, pct)) - 1);
-  while (factorMins(peak, pct) < claimed) peak++;
-  return peak;
+/** The saved route this leg uses, if it came from a map lookup (TomTom, or a Claude estimate): these are looked up
+ *  fresh on every run sheet, so each claim gets TomTom's latest traffic for that weekday. Agreed and hand-added
+ *  routes are never looked up again. A leg query (a crash or a jam) never changes a saved time. */
+export function refreshableRoute(routes: Route[], leg: Pick<Leg, "fromKey" | "toKey">): Route | null {
+  if (!leg.fromKey || !leg.toKey) return null;
+  const r = findRoute(routes, leg.fromKey, leg.toKey);
+  return r && (r.source === "tomtom" || r.source === "estimated") ? r : null;
 }
 
 const STREET_WORDS: [RegExp, string][] = [

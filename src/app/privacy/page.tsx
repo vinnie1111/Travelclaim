@@ -50,7 +50,7 @@ export default function Privacy() {
         <li><b>Supabase</b> stores your login, details, signature, job details and claims in its Sydney, Australia data centre.</li>
         <li><b>Vercel</b> runs the website, from its Sydney servers where possible.</li>
         <li><b>Anthropic</b> reads run sheet screenshots and photos, as explained above. It does not store them for us.</li>
-        <li><b>TomTom</b> turns site addresses into real road distances and usual traffic times for new routes. It gets addresses only, never names or claims.</li>
+        <li><b>TomTom</b> turns site addresses into real road distances and usual traffic times for each leg. It gets addresses only, never names or claims.</li>
         <li><b>Resend</b> delivers the email when you tap Send: your claim form, your name and email, and the address you send it to.</li>
       </ul>
       <p>Vercel, Anthropic and Resend are based in the United States and TomTom in the Netherlands, so some information (such as a screenshot being read, or server logs) may be handled overseas. We choose providers that protect information to a standard similar to Australian law.</p>

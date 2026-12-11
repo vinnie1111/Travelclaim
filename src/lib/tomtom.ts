@@ -58,6 +58,8 @@ export type Accuracy = "exact" | "street" | "suburb";
 export type Place = Point & { accuracy: Accuracy };
 const RANK: Record<Accuracy, number> = { exact: 0, street: 1, suburb: 2 };
 export const worst = (a: Accuracy, b: Accuracy): Accuracy => (RANK[a] >= RANK[b] ? a : b);
+/** True if `now` is a rougher find than `before` (exact house number < street < suburb centre). */
+export const lessExact = (now: Accuracy, before: Accuracy | undefined): boolean => RANK[now] > RANK[before ?? "suburb"];
 
 /** Split "Lot 216, 14 Stockwhip Dr, Truganina" into the street line without the lot, the street name without
  *  the number, and the suburb. */
@@ -102,15 +104,20 @@ export async function geocode(address: string): Promise<Place | null> {
   return null;
 }
 
-/** The next normal weekday (Tuesday) at hh:mm Melbourne time, as an ISO time with Melbourne's UTC offset.
- *  TomTom then uses its usual traffic for that weekday and time. */
-export function nextWeekdayAt(hhmm: string, now = new Date()): string {
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** The weekday of a work date like "2026-12-08" ("Tue"), or Tuesday if there's no date. */
+export const weekdayOf = (date?: string) => /^\d{4}-\d{2}-\d{2}$/.test(date || "") ? DAYS[new Date(date + "T00:00:00Z").getUTCDay()] : "Tue";
+
+/** The next `day` (Tuesday unless given) at hh:mm Melbourne time, as an ISO time with Melbourne's UTC offset.
+ *  TomTom then uses its usual traffic for that weekday and time. (TomTom can't look up a day that has gone.) */
+export function nextWeekdayAt(hhmm: string, now = new Date(), day = "Tue"): string {
   const [h, m] = (/^\d{1,2}:\d{2}$/.test(hhmm) ? hhmm : "08:00").split(":").map(Number);
   const mel = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" })
     .formatToParts(d).reduce<Record<string, string>>((o, p) => ({ ...o, [p.type]: p.value }), {});
-  // Start tomorrow (Melbourne), walk forward to a Tuesday.
+  // Start tomorrow (Melbourne), walk forward to that weekday.
+  const want = DAYS.includes(day) ? day : "Tue";
   let d = new Date(now.getTime() + 864e5);
-  for (let i = 0; i < 8 && mel(d).weekday !== "Tue"; i++) d = new Date(d.getTime() + 864e5);
+  for (let i = 0; i < 8 && mel(d).weekday !== want; i++) d = new Date(d.getTime() + 864e5);
   const p = mel(d);
   // Melbourne's offset at that time of day (+10:00, or +11:00 in daylight saving).
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -134,8 +141,9 @@ export async function routeBetween(a: Point, b: Point, departAt: string): Promis
 export async function tomtomLegs(
   legs: { fromAddress: string; toAddress: string; fromYard?: boolean; toYard?: boolean }[],
   trafficTime: string,
+  day = "Tue",
 ): Promise<({ km: number; peakMins: number; accuracy: Accuracy } | null)[]> {
-  const departAt = nextWeekdayAt(trafficTime);
+  const departAt = nextWeekdayAt(trafficTime, new Date(), day);
   const points = new Map<string, Promise<Place | null>>();
   const pt = (a: string) => {
     if (!points.has(a)) points.set(a, geocode(a).catch(e => { console.error("tomtom geocode failed", e); return null; }));

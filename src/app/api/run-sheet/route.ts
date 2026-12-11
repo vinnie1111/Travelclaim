@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     : { data: [] };
   // New legs (e.g. a new yard or suburb) are worked out straight away, so nobody sees an extra step.
   let added = 0;
-  try { added = await fillMissingRoutes(ctx, sheet.jobs); }
+  try { added = await fillMissingRoutes(ctx, sheet.jobs, sheet.date); }
   catch (e) { console.error("auto estimate failed", e); }
   // Some rows hard to read (glare, blur): the page asks the person to check the jobs or retake.
   const { quality, problem, ...rest } = sheet;
